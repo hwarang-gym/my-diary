@@ -49,6 +49,7 @@ window.addEventListener('beforeinstallprompt', function(e){
   --danger-solid:#C62828;
   --on-danger:#FFFFFF;
   --minus-tint:rgb(198 40 40 / .08);
+  --rb:#6D4AE8;
   --shadow-sheet:0 8px 28px rgb(0 0 0 / .16);
   --r-card:20px;
   --r-part:12px;
@@ -72,6 +73,7 @@ window.addEventListener('beforeinstallprompt', function(e){
     --danger-solid:#D33A3A;
     --on-danger:#FFFFFF;
     --minus-tint:rgb(255 155 155 / .13);
+    --rb:#B4A4FF;
     --shadow-sheet:0 8px 28px rgb(0 0 0 / .55);
   }
 }
@@ -188,10 +190,17 @@ html[data-wide] .app{max-width:640px}
   .days{gap:0}
 }
 .day{
+  position:relative;
   height:60px;min-width:0;padding:0 1px;border-radius:12px;background:transparent;color:var(--text);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   transition:transform .12s ease-out, background .12s ease-out, color .12s ease-out;
 }
+/* 자동이체 실행일 작은 점: 날짜 숫자·공휴일 이름·메모 배지와 겹치지 않게 칸 우상단 모서리에 따로 둔다 */
+.day .rbdot{
+  position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;
+  background:var(--rb);pointer-events:none;
+}
+.day.sel .rbdot{background:var(--on-key)}
 .day .dnum{font-size:17px;font-weight:600;line-height:22px}
 .day .cnt{
   display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
@@ -230,6 +239,14 @@ html[data-wide] .app{max-width:640px}
   display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;
   background:var(--sun);color:var(--ground);font-size:13px;font-weight:700;letter-spacing:0;
 }
+/* 선택한 날의 자동이체 한 줄 안내 (자동이체가 있는 날에만 보임) */
+.rb-chips{display:flex;flex-direction:column;align-items:center;gap:6px}
+.rb-chip{
+  display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:28px;
+  padding:4px 12px;border-radius:999px;background:var(--fill);color:var(--text);
+  font-size:13px;font-weight:700;letter-spacing:-.01em;line-height:1.35;text-align:center;
+  word-break:keep-all;overflow-wrap:anywhere;
+}
 
 .entry{background:transparent;border-radius:0;padding:10px 8px 0 14px}
 .entry:first-child{padding-top:12px}
@@ -266,13 +283,16 @@ html[data-wide] .app{max-width:640px}
 .search-clear:active{transform:scale(.94)}
 .search-clear .glyph{width:18px;height:18px}
 
-input[type="date"],input[type="time"],input[type="search"],textarea{
+input[type="date"],input[type="time"],input[type="number"],input[type="month"],input[type="search"],textarea{
   width:100%;border:none;border-radius:var(--r-part);
   background:var(--fill);color:var(--text);
   font-size:17px;font-weight:500;font-family:inherit;
   -webkit-appearance:none;appearance:none;color-scheme:light dark;
 }
-input[type="date"],input[type="time"]{height:44px;padding:0 8px;text-align:center;line-height:44px}
+input[type="date"],input[type="time"],input[type="number"],input[type="month"]{height:44px;padding:0 8px;text-align:center;line-height:44px}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;appearance:none;margin:0}
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value{text-align:center}
 input[type="search"]{height:44px;padding:0 44px 0 38px;font-size:17px}
@@ -439,10 +459,35 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 .lmemo{margin-top:4px;font-size:17px;font-weight:500;line-height:1.45;white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word}
 .lentry-foot{display:flex;align-items:center;min-height:44px}
 .llink{font-size:13px;font-weight:600;color:var(--quiet)}
+.llink + .llink{margin-left:8px}
 .lentry-foot .entry-acts{margin-left:auto}
 @media (hover:hover){
   .lentry .entry-acts .iconbtn:hover{background:var(--card)}
 }
+
+/* 자동이체 카드 */
+.rb-card{display:flex;flex-direction:column;gap:4px}
+.rb-toggle{justify-content:center}
+.rb-summary{font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.rb-body{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.rb-list{display:flex;flex-direction:column}
+.rb-item{display:flex;flex-direction:column;gap:4px;padding:10px 2px}
+.rb-item + .rb-item{border-top:1px solid var(--hair)}
+.rb-item-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rb-name{min-width:0;font-size:16.5px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rb-amount{flex:0 0 auto;font-size:16.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rb-amount.plus{color:var(--plus)}
+.rb-amount.minus{color:var(--minus)}
+.rb-item.paused .rb-name,.rb-item.paused .rb-amount{opacity:.5}
+.rb-meta{font-size:13.5px;font-weight:600;color:var(--quiet);line-height:1.4;overflow-wrap:anywhere}
+.rb-status{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--minus-tint);color:var(--minus);font-size:12px;font-weight:700;white-space:nowrap}
+.rb-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.rb-actions .btn{height:44px;padding:0 4px;font-size:14px;letter-spacing:-.02em}
+.rb-del{color:var(--minus)}
+.rb-empty{text-align:center;color:var(--quiet);font-size:15px;line-height:1.5;padding:14px 0 6px}
+.rb-row{grid-template-columns:1fr 1.45fr}
+.rb-hint{margin:-4px 0 0}
+.opt{font-weight:600;color:var(--faint)}
 
 /* 가계부 입력 시트 */
 .type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -713,6 +758,7 @@ body.gated .app{display:none}
           <span class="today-tag" id="todayTag" hidden>오늘</span>
           <span class="holiday-tag" id="holidayTag" hidden></span>
         </div>
+        <div class="rb-chips" id="rbChips" hidden aria-label="자동이체 안내"></div>
         <button type="button" class="btn primary block" id="addBtn">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>메모 추가
         </button>
@@ -812,8 +858,21 @@ body.gated .app{display:none}
           <h2 class="card-title" id="catTitle">카테고리별 정산</h2>
           <button type="button" class="btn cat-manage" id="catManageBtn">관리</button>
         </div>
-        <p class="card-hint" id="catHint">카테고리를 누르면 아래 내역만 모아 보여줘요</p>
+        <p class="card-hint" id="catHint">카테고리를 누르면 해당 내역만 모아 보여줘요</p>
         <div class="cat-list" id="catList" role="group" aria-label="카테고리별 정산"></div>
+      </div>
+
+      <div class="card rb-card" id="rbCard">
+        <button type="button" class="detail-toggle rb-toggle" id="rbToggle" aria-expanded="false" aria-controls="rbBody">
+          <span class="rb-summary" id="rbSummary" aria-live="polite">자동이체 등록 0건</span>
+          <span class="detail-arrow" id="rbArrow" aria-hidden="true">▾</span>
+        </button>
+        <div class="rb-body" id="rbBody" hidden>
+          <button type="button" class="btn primary block" id="rbAddBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>자동이체 추가
+          </button>
+          <div class="rb-list" id="rbList" role="group" aria-label="자동이체 목록"></div>
+        </div>
       </div>
 
       <div class="card year-months-card" id="lgYearMonthsCard" hidden>
@@ -898,6 +957,43 @@ body.gated .app{display:none}
   </div>
 </div>
 
+<!-- 자동이체 추가 / 수정 -->
+<div class="overlay" id="recurringOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="recurringTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="recurringTitle">자동이체 추가</h2>
+      <button type="button" class="iconbtn sheet-close" id="recurringClose" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <form class="form" id="recurringForm" novalidate>
+      <div class="type-toggle" role="group" aria-label="수입 또는 지출">
+        <button type="button" class="btn type-btn rb-type-btn" data-rbtype="minus" aria-pressed="true">- 지출</button>
+        <button type="button" class="btn type-btn rb-type-btn" data-rbtype="plus" aria-pressed="false">+ 수입</button>
+      </div>
+      <label class="field"><span class="cap">항목명</span><input type="text" id="rbName" maxlength="20" placeholder="예: 월세 (최대 20자)" autocomplete="off"></label>
+      <div class="form-row rb-row">
+        <label class="field"><span class="cap">매월 며칠</span><input type="number" id="rbDay" min="1" max="31" step="1" inputmode="numeric" placeholder="1~31"></label>
+        <label class="field"><span class="cap">시작 월</span><input type="month" id="rbStartMonth"></label>
+      </div>
+      <p class="linknote rb-hint">28·29·30일까지 없는 달은 그달 말일로 맞춰 기록해요</p>
+      <div class="field">
+        <span class="cap">카테고리</span>
+        <div class="cat-grid" id="rbCatGrid" role="group" aria-label="자동이체 카테고리"></div>
+      </div>
+      <label class="field"><span class="cap">금액</span>
+        <span class="amount-wrap"><input type="text" id="rbAmount" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="0" aria-label="금액"><span class="won">원</span></span>
+      </label>
+      <label class="field"><span class="cap">세부내용 <span class="opt">(선택)</span></span><input type="text" id="rbDetail" maxlength="40" placeholder="예: 국민은행 자동이체" autocomplete="off"></label>
+      <p class="cat-msg" id="rbMsg" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="btn" id="recurringCancel">취소</button>
+        <button type="submit" class="btn primary" id="recurringSave" disabled>저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- 카테고리 관리 -->
 <div class="overlay" id="catOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="catSheetTitle">
@@ -966,6 +1062,9 @@ body.gated .app{display:none}
   var PREFIX = 'diary_entry_';
   var LPREFIX = 'ledger_entry_';
   var CATEGORY_KEY = 'ledger_categories';
+  var RECURRING_KEY = 'ledger_recurring';               /* 자동이체 규칙 목록 (JSON 배열) */
+  var RECURRING_SKIPPED_KEY = 'ledger_recurring_skipped'; /* 사용자가 직접 지운 자동 생성 키(가계부·메모) 목록 */
+  var RECURRING_NAME_MAX = 20;
   var DEFAULT_CATEGORIES = ['월세','관리비','대출','간식','식사','경조사','카드값','보험료','통신비','돈거래'];
   var CATEGORIES = DEFAULT_CATEGORIES.slice();
   var CATEGORY_MAX = 12;
@@ -1188,10 +1287,16 @@ body.gated .app{display:none}
     ledgerEntryId: '',
     ledgerType: 'minus',
     ledgerCategory: '',
-    catAddOpen: false
+    catAddOpen: false,
+    rbOpen: false,
+    rbEditId: null,
+    rbType: 'minus',
+    rbCategory: ''
   };
   var allEntries = [];
   var allLedger = [];
+  var RULES = [];
+  var SKIPPED = [];
   var preview = null;
 
   /* ---------- 저장소 (항목별 개별 키: diary_entry_<id>) ---------- */
@@ -1267,6 +1372,179 @@ body.gated .app{display:none}
     }
   }
 
+  /* ---------- 저장소 (자동이체 규칙: ledger_recurring 한 키에 JSON 배열) ---------- */
+  function validMonthStr(s){ return typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s); }
+  function monthStrOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+  function daysInMonth(y, m){ return new Date(y, m + 1, 0).getDate(); }
+  /* 31일 규칙은 28·29·30일까지만 있는 달에서 그달 말일로 맞춘다 */
+  function clampRecurringDay(day, y, m){
+    var n = parseInt(day, 10);
+    if (!isFinite(n) || n < 1) n = 1;
+    var dim = daysInMonth(y, m);
+    return n > dim ? dim : n;
+  }
+  function recurringDueIso(rule, y, m){
+    return y + '-' + pad2(m + 1) + '-' + pad2(clampRecurringDay(rule.day, y, m));
+  }
+  function loadRecurring(){
+    var out = [];
+    try {
+      var raw = localStorage.getItem(RECURRING_KEY);
+      if (raw !== null) {
+        var arr = null;
+        try { arr = JSON.parse(raw); } catch (err) { arr = null; }
+        if (Object.prototype.toString.call(arr) === '[object Array]') {
+          for (var i = 0; i < arr.length; i++) {
+            var o = arr[i];
+            if (!o || typeof o !== 'object') continue;
+            var id = (typeof o.id === 'string' && o.id) ? o.id : '';
+            var name = (typeof o.name === 'string') ? o.name.trim() : '';
+            var day = Number(o.day);
+            var type = (o.type === 'plus' || o.type === 'minus') ? o.type : '';
+            var category = (typeof o.category === 'string') ? o.category.trim() : '';
+            var amount = Number(o.amount);
+            var startMonth = validMonthStr(o.startMonth) ? o.startMonth : '';
+            if (!id || !name || !type || !category || !startMonth) continue;
+            if (!isFinite(day) || Math.floor(day) !== day || day < 1 || day > 31) continue;
+            if (!isFinite(amount) || amount <= 0 || Math.floor(amount) !== amount) continue;
+            out.push({
+              id: id, name: name, day: day, type: type, category: category, amount: amount,
+              detail: (typeof o.detail === 'string') ? o.detail : '',
+              active: o.active !== false,
+              startMonth: startMonth,
+              createdAt: (typeof o.createdAt === 'string') ? o.createdAt : '',
+              updatedAt: (typeof o.updatedAt === 'string') ? o.updatedAt : ''
+            });
+          }
+        }
+      }
+    } catch (err) {}
+    RULES = out;
+  }
+  function saveRecurring(){
+    try {
+      storeSet(RECURRING_KEY, JSON.stringify(RULES));
+      return true;
+    } catch (err) {
+      toast('저장하지 못했어요');
+      return false;
+    }
+  }
+  function loadSkipped(){
+    var out = [];
+    try {
+      var raw = localStorage.getItem(RECURRING_SKIPPED_KEY);
+      if (raw !== null) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') {
+          for (var i = 0; i < arr.length; i++) if (typeof arr[i] === 'string' && arr[i]) out.push(arr[i]);
+        }
+      }
+    } catch (err) {}
+    SKIPPED = out;
+  }
+  function saveSkipped(){
+    try { storeSet(RECURRING_SKIPPED_KEY, JSON.stringify(SKIPPED)); return true; }
+    catch (err) { return false; }
+  }
+  function markAutoSkipped(key){
+    if (SKIPPED.indexOf(key) === -1) {
+      SKIPPED.push(key);
+      return saveSkipped();
+    }
+    return true;
+  }
+  function findRule(id){
+    for (var i = 0; i < RULES.length; i++) if (RULES[i].id === id) return RULES[i];
+    return null;
+  }
+  function genRuleId(){
+    for (var i = 0; i < 30; i++) {
+      var id = 'r' + Math.random().toString(36).slice(2, 7);
+      if (!findRule(id)) return id;
+    }
+    return 'r' + Date.now().toString(36);
+  }
+  function recurringMemo(rule){
+    var d = (rule.detail || '').trim();
+    return rule.name + (d ? ' · ' + d : '');
+  }
+  /* 표시 중인 달(y, m 0-based)에 실행일이 오는 활성 규칙: { iso: [rule, ...] } */
+  function recurringDueMap(y, m){
+    var ym = y + '-' + pad2(m + 1);
+    var map = {};
+    for (var i = 0; i < RULES.length; i++) {
+      var rule = RULES[i];
+      if (!rule.active) continue;
+      if (rule.startMonth > ym) continue;
+      var iso = recurringDueIso(rule, y, m);
+      if (!map[iso]) map[iso] = [];
+      map[iso].push(rule);
+    }
+    return map;
+  }
+  function recurringForDate(iso){
+    var d = parseISO(iso);
+    if (!d) return [];
+    return recurringDueMap(d.getFullYear(), d.getMonth())[iso] || [];
+  }
+  var pendingRecurringToast = 0;
+  /* ---------- 자동이체 실행 ----------
+     이번 달 보정 실행일이 오늘 이하인 활성 규칙을 가계부(ledger_entry_auto_*)와
+     달력 메모(diary_entry_auto_*)에 한 번씩 기록한다. 키가 이미 있으면 건너뛰어 중복 0건. */
+  function runRecurring(){
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var ym = y + '-' + pad2(m + 1);
+    var ymCompact = y + pad2(m + 1);
+    var todayIso = isoOf(now);
+    var created = 0;
+    for (var i = 0; i < RULES.length; i++) {
+      var rule = RULES[i];
+      if (!rule.active) continue;
+      if (rule.startMonth > ym) continue;
+      var dueIso = recurringDueIso(rule, y, m);
+      if (dueIso > todayIso) continue;
+      var autoId = 'auto_' + rule.id + '_' + ymCompact;
+      var ledgerKey = LPREFIX + autoId;
+      var memoKey = PREFIX + autoId;
+      var stamp = new Date().toISOString();
+      try {
+        if (localStorage.getItem(ledgerKey) === null && SKIPPED.indexOf(ledgerKey) === -1) {
+          var rec = {
+            id: autoId, date: dueIso, type: rule.type, category: rule.category,
+            amount: rule.amount, memo: recurringMemo(rule), autoRuleId: rule.id,
+            createdAt: stamp, updatedAt: stamp
+          };
+          storeSet(ledgerKey, JSON.stringify(rec));
+          created++;
+        }
+      } catch (err) {}
+      try {
+        if (localStorage.getItem(memoKey) === null && SKIPPED.indexOf(memoKey) === -1) {
+          loadEntries();
+          var memoText = numberPrefix(nextNumberForDate(dueIso)) + rule.name + ' ' + amountText(rule.type, rule.amount);
+          var entry = { id: autoId, date: dueIso, time: '', text: memoText, createdAt: stamp, updatedAt: stamp };
+          storeSet(memoKey, JSON.stringify(entry));
+        }
+      } catch (err) {}
+    }
+    if (created > 0) {
+      loadLedger();
+      loadEntries();
+      if (document.body.classList.contains('gated')) pendingRecurringToast += created;
+      else toast('자동이체 ' + created + '건을 가계부에 기록했어요');
+    }
+    return created;
+  }
+  function flushRecurringToast(){
+    if (pendingRecurringToast > 0 && !document.body.classList.contains('gated')) {
+      var n = pendingRecurringToast;
+      pendingRecurringToast = 0;
+      toast('자동이체 ' + n + '건을 가계부에 기록했어요');
+    }
+  }
+
   /* ---------- 저장소 (가계부: 항목별 개별 키 ledger_entry_<id>) ---------- */
   function loadLedger(){
     var out = [];
@@ -1298,6 +1576,7 @@ body.gated .app{display:none}
           amount: amount,
           memo: (typeof o.memo === 'string') ? o.memo : '',
           entryId: (typeof o.entryId === 'string') ? o.entryId : '',
+          autoRuleId: (typeof o.autoRuleId === 'string') ? o.autoRuleId : '',
           createdAt: (typeof o.createdAt === 'string') ? o.createdAt : '',
           updatedAt: (typeof o.updatedAt === 'string') ? o.updatedAt : ''
         });
@@ -1472,6 +1751,7 @@ body.gated .app{display:none}
     dayTitleText: $('dayTitleText'),
     todayTag: $('todayTag'),
     holidayTag: $('holidayTag'),
+    rbChips: $('rbChips'),
     addBtn: $('addBtn'),
     periodBtns: Array.prototype.slice.call(document.querySelectorAll('.period')),
     dateRange: $('dateRange'),
@@ -1514,6 +1794,13 @@ body.gated .app{display:none}
     catCard: $('catCard'),
     catTitle: $('catTitle'),
     catHint: $('catHint'),
+    rbCard: $('rbCard'),
+    rbToggle: $('rbToggle'),
+    rbSummary: $('rbSummary'),
+    rbArrow: $('rbArrow'),
+    rbBody: $('rbBody'),
+    rbAddBtn: $('rbAddBtn'),
+    rbList: $('rbList'),
     lgYearMonthsCard: $('lgYearMonthsCard'),
     lgYearMonths: $('lgYearMonths'),
     lgFilterStats: $('lgFilterStats'),
@@ -1551,6 +1838,20 @@ body.gated .app{display:none}
     catMsg: $('catMsg'),
     catManageList: $('catManageList'),
     catDoneBtn: $('catDoneBtn'),
+    recurringOverlay: $('recurringOverlay'),
+    recurringTitle: $('recurringTitle'),
+    recurringClose: $('recurringClose'),
+    recurringForm: $('recurringForm'),
+    rbTypeBtns: Array.prototype.slice.call(document.querySelectorAll('.rb-type-btn')),
+    rbName: $('rbName'),
+    rbDay: $('rbDay'),
+    rbStartMonth: $('rbStartMonth'),
+    rbCatGrid: $('rbCatGrid'),
+    rbAmount: $('rbAmount'),
+    rbDetail: $('rbDetail'),
+    rbMsg: $('rbMsg'),
+    recurringCancel: $('recurringCancel'),
+    recurringSave: $('recurringSave'),
     confirmOverlay: $('confirmOverlay'),
     confirmTitle: $('confirmTitle'),
     confirmSub: $('confirmSub'),
@@ -1610,14 +1911,17 @@ body.gated .app{display:none}
     var dim = new Date(y, m + 1, 0).getDate();
     var total = Math.ceil((firstDow + dim) / 7) * 7;
     var counts = countMap();
+    var rbMap = recurringDueMap(y, m);
     var html = '';
     for (var i = 0; i < total; i++) {
       var d = new Date(y, m, 1 - firstDow + i);
       var iso = isoOf(d);
       var dow = d.getDay();
       var c = counts[iso] || 0;
+      var inMonth = d.getMonth() === m;
+      var rb = inMonth ? (rbMap[iso] || null) : null;
       var cls = 'day';
-      if (d.getMonth() !== m) cls += ' out';
+      if (!inMonth) cls += ' out';
       if (dow === 0) cls += ' sun';
       if (dow === 6) cls += ' sat';
       if (iso === state.today) cls += ' today';
@@ -1626,12 +1930,14 @@ body.gated .app{display:none}
       if (hol) cls += ' holiday';
       var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[dow] +
         (hol ? ', ' + hol.name : '') +
-        (c ? ', 메모 ' + c + '개' : ', 메모 없음');
+        (c ? ', 메모 ' + c + '개' : ', 메모 없음') +
+        (rb ? ', 자동이체 ' + rb.length + '건' : '');
       html += '<button type="button" class="' + cls + '" data-date="' + iso + '"' +
         ' aria-label="' + label + '" aria-pressed="' + (iso === state.selected) + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
         (hol ? '<span class="hname">' + hol.short + '</span>' : '') +
         (c ? '<span class="cnt">' + c + '</span>' : '') +
+        (rb ? '<span class="rbdot" aria-hidden="true"></span>' : '') +
         '</button>';
     }
     els.days.innerHTML = html;
@@ -1649,6 +1955,17 @@ body.gated .app{display:none}
     var hol = holidayOf(iso);
     els.holidayTag.hidden = !hol;
     els.holidayTag.textContent = hol ? hol.name : '';
+    /* 그날 실행되는 활성 자동이체를 작은 한 줄 칩으로 보여 준다 (없으면 숨김) */
+    els.rbChips.innerHTML = '';
+    var due = recurringForDate(iso);
+    if (!due.length) { els.rbChips.hidden = true; return; }
+    due.forEach(function(rule){
+      var chip = document.createElement('div');
+      chip.className = 'rb-chip';
+      chip.textContent = '\uD83D\uDD01 자동이체: ' + rule.name + ' ' + amountText(rule.type, rule.amount);
+      els.rbChips.appendChild(chip);
+    });
+    els.rbChips.hidden = false;
   }
 
   function entryEl(e){
@@ -1847,11 +2164,274 @@ body.gated .app{display:none}
     els.lgYearHead.hidden = mode !== 'year';
     els.lgRangeHead.hidden = mode !== 'range';
     els.lgYearMonthsCard.hidden = mode !== 'year';
-    els.lgDetailCard.hidden = mode === 'year';
+    els.lgDetailCard.hidden = false;
     els.sumMinusRow.classList.toggle('emph', mode === 'range');
+    renderRecurringCard();
     if (mode === 'year') { renderLedgerYear(); return; }
     if (mode === 'range') { renderLedgerRange(); return; }
     renderLedgerMonth();
+  }
+
+  /* ---------- 자동이체 카드 (접이식) ---------- */
+  function recurringSummaryText(){
+    if (!RULES.length) return '자동이체 등록 0건';
+    var active = 0, paused = 0, plus = 0, minus = 0;
+    RULES.forEach(function(r){
+      if (r.active) {
+        active++;
+        if (r.type === 'plus') plus += r.amount; else minus += r.amount;
+      } else {
+        paused++;
+      }
+    });
+    var s = '자동이체 ' + RULES.length + '건';
+    if (paused) s += ' (일시정지 ' + paused + '건)';
+    if (active) {
+      var amt;
+      if (plus > 0 && minus > 0) amt = '+' + fmtNum(plus) + '원 / -' + fmtNum(minus) + '원';
+      else if (plus > 0) amt = '+' + fmtNum(plus) + '원';
+      else amt = fmtNum(minus) + '원';
+      s += ' · 월 ' + amt;
+    }
+    return s;
+  }
+  function renderRecurringCard(){
+    if (!els.rbCard) return;
+    els.rbSummary.textContent = recurringSummaryText();
+    els.rbToggle.setAttribute('aria-expanded', String(state.rbOpen));
+    els.rbArrow.textContent = state.rbOpen ? '▴' : '▾';
+    els.rbBody.hidden = !state.rbOpen;
+    renderRecurringList();
+  }
+  function renderRecurringList(){
+    if (!els.rbList) return;
+    els.rbList.innerHTML = '';
+    if (!RULES.length) {
+      var em = document.createElement('div');
+      em.className = 'rb-empty';
+      em.textContent = '등록된 자동이체가 없어요. 위에서 추가해 보세요.';
+      els.rbList.appendChild(em);
+      return;
+    }
+    RULES.forEach(function(rule){
+      var item = document.createElement('div');
+      item.className = 'rb-item' + (rule.active ? '' : ' paused');
+      item.setAttribute('data-rule', rule.id);
+
+      var top = document.createElement('div');
+      top.className = 'rb-item-top';
+      var nm = document.createElement('span');
+      nm.className = 'rb-name';
+      nm.textContent = rule.name;
+      top.appendChild(nm);
+      var amt = document.createElement('span');
+      amt.className = 'rb-amount ' + (rule.type === 'plus' ? 'plus' : 'minus');
+      amt.textContent = amountText(rule.type, rule.amount);
+      top.appendChild(amt);
+      item.appendChild(top);
+
+      var meta = document.createElement('div');
+      meta.className = 'rb-meta';
+      meta.textContent = '매월 ' + rule.day + '일 · ' + rule.category + (rule.detail ? ' · ' + rule.detail : '');
+      item.appendChild(meta);
+
+      if (!rule.active) {
+        var tagRow = document.createElement('div');
+        var tag = document.createElement('span');
+        tag.className = 'rb-status';
+        tag.textContent = '일시정지';
+        tagRow.appendChild(tag);
+        item.appendChild(tagRow);
+      }
+
+      var acts = document.createElement('div');
+      acts.className = 'rb-actions';
+      var ed = document.createElement('button');
+      ed.type = 'button';
+      ed.className = 'btn rb-act';
+      ed.setAttribute('data-rb-act', 'edit');
+      ed.setAttribute('data-rule', rule.id);
+      ed.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 수정');
+      ed.textContent = '수정';
+      acts.appendChild(ed);
+      var tg = document.createElement('button');
+      tg.type = 'button';
+      tg.className = 'btn rb-act';
+      tg.setAttribute('data-rb-act', 'toggle');
+      tg.setAttribute('data-rule', rule.id);
+      tg.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 ' + (rule.active ? '일시정지' : '다시 시작'));
+      tg.textContent = rule.active ? '일시정지' : '다시 시작';
+      acts.appendChild(tg);
+      var dl = document.createElement('button');
+      dl.type = 'button';
+      dl.className = 'btn rb-act rb-del';
+      dl.setAttribute('data-rb-act', 'delete');
+      dl.setAttribute('data-rule', rule.id);
+      dl.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 삭제');
+      dl.textContent = '삭제';
+      acts.appendChild(dl);
+      item.appendChild(acts);
+      els.rbList.appendChild(item);
+    });
+  }
+  function toggleRecurringRule(id){
+    var rule = findRule(id);
+    if (!rule) return;
+    rule.active = !rule.active;
+    rule.updatedAt = new Date().toISOString();
+    if (!saveRecurring()) { rule.active = !rule.active; return; }
+    var created = rule.active ? runRecurring() : 0;
+    render();
+    if (!created) toast(rule.active ? '자동이체를 다시 시작했어요' : '자동이체를 일시정지했어요');
+  }
+  function askDeleteRecurring(id){
+    var rule = findRule(id);
+    if (!rule) return;
+    els.confirmTitle.textContent = '‘' + rule.name + '’ 자동이체를 삭제할까요?';
+    els.confirmSub.textContent = '이미 가계부와 달력에 기록된 내역은 지워지지 않습니다.';
+    state.delKind = 'recurring';
+    state.delId = id;
+    els.confirmOverlay.hidden = false;
+    syncOverlays();
+  }
+  function deleteRecurringRule(id){
+    var idx = -1;
+    for (var i = 0; i < RULES.length; i++) if (RULES[i].id === id) { idx = i; break; }
+    if (idx === -1) return false;
+    var removed = RULES.splice(idx, 1)[0];
+    if (!saveRecurring()) { RULES.splice(idx, 0, removed); return false; }
+    return true;
+  }
+
+  /* ---------- 자동이체 입력 시트 ---------- */
+  function showRbMsg(msg){ els.rbMsg.textContent = msg; els.rbMsg.hidden = false; }
+  function hideRbMsg(){ els.rbMsg.textContent = ''; els.rbMsg.hidden = true; }
+  function updateRbTypeButtons(){
+    els.rbTypeBtns.forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.rbtype === state.rbType));
+    });
+  }
+  function renderRbCatGrid(){
+    els.rbCatGrid.innerHTML = '';
+    var names = CATEGORIES.slice();
+    if (state.rbCategory && names.indexOf(state.rbCategory) === -1) names.push(state.rbCategory);
+    if (!names.length) {
+      var em = document.createElement('div');
+      em.className = 'cat-none';
+      em.textContent = '등록된 카테고리가 없어요. 가계부 ‘관리’에서 먼저 추가해 주세요.';
+      els.rbCatGrid.appendChild(em);
+      return;
+    }
+    names.forEach(function(name){
+      var temp = CATEGORIES.indexOf(name) === -1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'catpick' + (temp ? ' temp' : '');
+      b.dataset.rbcat = name;
+      b.setAttribute('aria-pressed', String(state.rbCategory === name));
+      b.textContent = name;
+      b.addEventListener('click', function(){
+        state.rbCategory = name;
+        updateRbCatPick();
+        updateRecurringSave();
+      });
+      els.rbCatGrid.appendChild(b);
+    });
+  }
+  function updateRbCatPick(){
+    var kids = els.rbCatGrid.children;
+    for (var i = 0; i < kids.length; i++) {
+      var b = kids[i];
+      if (!b.dataset || b.dataset.rbcat === undefined) continue;
+      b.setAttribute('aria-pressed', String(b.dataset.rbcat === state.rbCategory));
+    }
+  }
+  function recurringFormValues(){
+    var name = els.rbName.value.trim();
+    var dayStr = (els.rbDay.value || '').trim();
+    var day = parseInt(dayStr, 10);
+    var amount = parseAmountDigits(els.rbAmount.value);
+    var startMonth = els.rbStartMonth.value || '';
+    var validDay = /^\d{1,2}$/.test(dayStr) && day >= 1 && day <= 31;
+    return {
+      name: name, day: day, validDay: validDay, amount: amount, startMonth: startMonth,
+      valid: !!name && name.length <= RECURRING_NAME_MAX && validDay && !!state.rbCategory &&
+        amount > 0 && validMonthStr(startMonth)
+    };
+  }
+  function updateRecurringSave(){
+    els.recurringSave.disabled = !recurringFormValues().valid;
+  }
+  function onRbAmountInput(){
+    var el = els.rbAmount;
+    var pos = (el.selectionStart === null || el.selectionStart === undefined) ? el.value.length : el.selectionStart;
+    var before = el.value.slice(0, pos);
+    var digitsBefore = before.replace(/[^\d]/g, '').length;
+    var raw = el.value.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+    if (raw.length > 12) raw = raw.slice(0, 12);
+    var formatted = raw ? fmtNum(parseInt(raw, 10)) : '';
+    el.value = formatted;
+    var np = 0, seen = 0;
+    while (np < formatted.length && seen < digitsBefore) {
+      if (formatted.charAt(np) >= '0' && formatted.charAt(np) <= '9') seen++;
+      np++;
+    }
+    try { el.setSelectionRange(np, np); } catch (err) {}
+    updateRecurringSave();
+  }
+  function openRecurringSheet(rule){
+    state.rbEditId = rule ? rule.id : null;
+    els.recurringTitle.textContent = rule ? '자동이체 수정' : '자동이체 추가';
+    state.rbType = rule ? rule.type : 'minus';
+    state.rbCategory = rule ? rule.category : '';
+    els.rbName.value = rule ? rule.name : '';
+    els.rbDay.value = rule ? String(rule.day) : '';
+    els.rbStartMonth.value = rule ? rule.startMonth : monthStrOf(new Date());
+    els.rbAmount.value = (rule && rule.amount > 0) ? fmtNum(rule.amount) : '';
+    els.rbDetail.value = rule ? (rule.detail || '') : '';
+    hideRbMsg();
+    updateRbTypeButtons();
+    renderRbCatGrid();
+    updateRecurringSave();
+    els.recurringOverlay.hidden = false;
+    syncOverlays();
+  }
+  function closeRecurringSheet(){
+    els.recurringOverlay.hidden = true;
+    state.rbEditId = null;
+    state.rbCategory = '';
+    hideRbMsg();
+    syncOverlays();
+  }
+  function saveRecurringRule(){
+    var v = recurringFormValues();
+    if (!v.valid) { updateRecurringSave(); return; }
+    var stamp = new Date().toISOString();
+    var wasEdit = !!state.rbEditId;
+    if (wasEdit) {
+      var old = findRule(state.rbEditId);
+      if (!old) { closeRecurringSheet(); render(); return; }
+      old.name = v.name;
+      old.day = v.day;
+      old.type = state.rbType === 'plus' ? 'plus' : 'minus';
+      old.category = state.rbCategory;
+      old.amount = v.amount;
+      old.detail = els.rbDetail.value.trim();
+      old.startMonth = v.startMonth;
+      old.updatedAt = stamp;
+      if (!saveRecurring()) { loadRecurring(); return; }
+    } else {
+      RULES.push({
+        id: genRuleId(), name: v.name, day: v.day, type: state.rbType === 'plus' ? 'plus' : 'minus',
+        category: state.rbCategory, amount: v.amount, detail: els.rbDetail.value.trim(),
+        active: true, startMonth: v.startMonth, createdAt: stamp, updatedAt: stamp
+      });
+      if (!saveRecurring()) { RULES.pop(); return; }
+    }
+    closeRecurringSheet();
+    var created = runRecurring();
+    render();
+    if (!created) toast(wasEdit ? '자동이체를 수정했어요' : '자동이체를 추가했어요');
   }
 
   function renderCatRows(model, interactive){
@@ -1941,7 +2521,7 @@ body.gated .app{display:none}
   }
   function updateFilterStats(model){
     var f = state.ledgerFilter;
-    var show = state.ledgerMode === 'range' && !!f;
+    var show = (state.ledgerMode === 'range' || state.ledgerMode === 'year') && !!f;
     var c = null;
     if (show) {
       for (var i = 0; i < model.cats.length; i++) if (model.cats[i].name === f) { c = model.cats[i]; break; }
@@ -1965,7 +2545,7 @@ body.gated .app{display:none}
     els.sumCard.setAttribute('aria-label', '이 달 합계');
 
     els.catTitle.textContent = '카테고리별 정산';
-    els.catHint.textContent = '카테고리를 누르면 아래 내역만 모아 보여줘요';
+    els.catHint.textContent = '카테고리를 누르면 해당 내역만 모아 보여줘요';
     els.catList.setAttribute('aria-label', '카테고리별 정산');
 
     var f = state.ledgerFilter;
@@ -1989,9 +2569,13 @@ body.gated .app{display:none}
     els.sumCard.setAttribute('aria-label', y + '년 합계');
 
     els.catTitle.textContent = '카테고리별 1년 합산';
-    els.catHint.textContent = '1년 동안 모은 카테고리별 금액이에요';
+    els.catHint.textContent = '카테고리를 누르면 해당 내역만 모아 보여줘요';
     els.catList.setAttribute('aria-label', '카테고리별 1년 합산');
-    renderCatRows(model, false);
+    var f = state.ledgerFilter;
+    if (f && !model.cats.some(function(c){ return c.name === f; })) {
+      state.ledgerFilter = null;
+    }
+    renderCatRows(model, true);
 
     els.lgYearMonths.innerHTML = '';
     model.months.forEach(function(mo){
@@ -2026,6 +2610,7 @@ body.gated .app{display:none}
       els.lgYearMonths.appendChild(b);
     });
 
+    renderLedgerDetail(model, '이 해의 가계부 내역이 없어요.');
     updateFilterStats(model);
     updateTopPrint();
   }
@@ -2046,7 +2631,7 @@ body.gated .app{display:none}
     els.sumCard.setAttribute('aria-label', '기간 합계');
 
     els.catTitle.textContent = '카테고리별 합산';
-    els.catHint.textContent = '카테고리를 누르면 아래 내역만 모아 보여줘요';
+    els.catHint.textContent = '카테고리를 누르면 해당 내역만 모아 보여줘요';
     els.catList.setAttribute('aria-label', '카테고리별 합산');
 
     var f = state.ledgerFilter;
@@ -2089,6 +2674,12 @@ body.gated .app{display:none}
       link.className = 'llink';
       link.textContent = '일기 메모 연결됨';
       foot.appendChild(link);
+    }
+    if (e.autoRuleId) {
+      var autoTag = document.createElement('span');
+      autoTag.className = 'llink';
+      autoTag.textContent = '자동이체 기록';
+      foot.appendChild(autoTag);
     }
     var acts = document.createElement('div');
     acts.className = 'entry-acts';
@@ -2514,6 +3105,7 @@ body.gated .app{display:none}
         rec = { id: old.id, date: date, type: type, category: category, amount: amount, memo: memo };
         var link = state.ledgerEntryId || old.entryId || '';
         if (link) rec.entryId = link;
+        if (old.autoRuleId) rec.autoRuleId = old.autoRuleId;
         rec.createdAt = old.createdAt || stamp;
         rec.updatedAt = stamp;
         storeSet(LPREFIX + old.id, JSON.stringify(rec));
@@ -2559,7 +3151,7 @@ body.gated .app{display:none}
 
   /* ---------- 오버레이 관리 ---------- */
   function syncOverlays(){
-    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden;
+    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.recurringOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden;
     document.body.classList.toggle('modal-open', any);
     document.body.classList.toggle('print-mode', !els.previewOverlay.hidden);
   }
@@ -2811,12 +3403,24 @@ body.gated .app{display:none}
     if (!state.delId) return;
     var id = state.delId;
     var kind = state.delKind;
+    if (kind === 'recurring') {
+      closeConfirm();
+      if (deleteRecurringRule(id)) {
+        render();
+        toast('자동이체를 삭제했어요');
+      }
+      return;
+    }
     if (kind === 'category') {
       closeConfirm();
       if (deleteCategory(id)) toast('카테고리를 삭제했어요');
       return;
     }
     try {
+      /* 자동이체로 자동 생성된 가계부 내역·달력 메모를 직접 지웠으면 다시 살아나지 않게 표시해 둔다 */
+      if (id.indexOf('auto_') === 0) {
+        markAutoSkipped((kind === 'ledger' ? LPREFIX : PREFIX) + id);
+      }
       storeRemove((kind === 'ledger' ? LPREFIX : PREFIX) + id);
     } catch (err) {
       toast('삭제하지 못했어요');
@@ -3220,7 +3824,7 @@ body.gated .app{display:none}
   ].join('\n');
 
   function yearLedgerSubtitle(model){
-    return model.y + '년 가계부 연간 정산 · 총 ' + model.list.length + '건';
+    return model.y + '년 가계부 연간 정산' + (model.filter ? ' · ' + model.filter : '') + ' · 총 ' + model.list.length + '건';
   }
   function rangeLedgerSubtitle(pm){
     var s = pm.start + ' ~ ' + pm.end + ' 가계부 정산';
@@ -3331,6 +3935,47 @@ body.gated .app{display:none}
     });
     table.appendChild(tbody);
     container.appendChild(table);
+    appendYearFilteredPaper(container, model);
+  }
+
+  /* 연간 프린트에 카테고리 필터가 걸렸을 때만: 그 카테고리의 1년 치 날짜별 내역 */
+  function appendYearFilteredPaper(container, model){
+    if (!model.filter) return;
+    var sec = document.createElement('h2');
+    sec.className = 'p-sec';
+    sec.textContent = model.filter + ' 날짜별 내역';
+    container.appendChild(sec);
+    var groups = new Map();
+    model.list.forEach(function(e){
+      if (!groups.has(e.date)) groups.set(e.date, []);
+      groups.get(e.date).push(e);
+    });
+    groups.forEach(function(arr, date){
+      var g = document.createElement('section');
+      g.className = 'p-group';
+      var h = document.createElement('h2');
+      h.className = 'p-date';
+      h.textContent = dayHeading(date, false);
+      g.appendChild(h);
+      arr.forEach(function(e){
+        var row = document.createElement('div');
+        row.className = 'p-entry';
+        var cat = document.createElement('span');
+        cat.className = 'p-cat';
+        cat.textContent = e.category;
+        row.appendChild(cat);
+        var tx = document.createElement('div');
+        tx.className = 'p-text';
+        tx.textContent = e.memo || '';
+        row.appendChild(tx);
+        var am = document.createElement('span');
+        am.className = 'p-amt ' + (e.type === 'plus' ? 'p-plus' : 'p-minus');
+        am.textContent = amountText(e.type, e.amount);
+        row.appendChild(am);
+        g.appendChild(row);
+      });
+      container.appendChild(g);
+    });
   }
 
   function buildLedgerYearTxt(model){
@@ -3354,6 +3999,14 @@ body.gated .app{display:none}
       else s += netText(mo.net) + ' (수입 +' + fmtNum(mo.plus) + '원 / 지출 -' + fmtNum(mo.minus) + '원)';
       lines.push(s);
     });
+    if (model.filter) {
+      lines.push('');
+      lines.push('[' + model.filter + ' 날짜별 내역]');
+      model.list.forEach(function(e){
+        lines.push('- [' + dayHeading(e.date, false) + '] ' + e.category + ' ' +
+          (e.memo ? e.memo + '  ' : '') + amountText(e.type, e.amount));
+      });
+    }
     return lines.join('\n').replace(/\n+$/, '') + '\n';
   }
 
@@ -3395,7 +4048,29 @@ body.gated .app{display:none}
       '<h2 class="p-sec">월별 요약 (단위: 원)</h2>\n' +
       '<table class="p-table"><thead><tr><th>월</th><th>수입</th><th>지출</th><th>합계</th></tr></thead>\n' +
       '<tbody>' + mrows + '</tbody></table>\n' +
+      yearFilteredHtml(model) +
       '</article>\n</body>\n</html>\n';
+  }
+
+  function yearFilteredHtml(model){
+    if (!model.filter) return '';
+    var h = '<h2 class="p-sec">' + escHtml(model.filter) + ' 날짜별 내역</h2>\n';
+    var groups = new Map();
+    model.list.forEach(function(e){
+      if (!groups.has(e.date)) groups.set(e.date, []);
+      groups.get(e.date).push(e);
+    });
+    groups.forEach(function(arr, date){
+      h += '<section class="p-group"><h2 class="p-date">' + escHtml(dayHeading(date, false)) + '</h2>';
+      arr.forEach(function(e){
+        h += '<div class="p-entry"><span class="p-cat">' + escHtml(e.category) + '</span>' +
+          '<div class="p-text">' + escHtml(e.memo || '') + '</div>' +
+          '<span class="p-amt ' + (e.type === 'plus' ? 'p-plus' : 'p-minus') + '">' +
+          escHtml(amountText(e.type, e.amount)) + '</span></div>';
+      });
+      h += '</section>';
+    });
+    return h;
   }
 
   function openLedgerPreview(){
@@ -3408,8 +4083,24 @@ body.gated .app{display:none}
     syncOverlays();
   }
 
-  function openLedgerYearPreview(){
+  /* 연간 정산(미리보기·인쇄용): 카테고리 필터가 걸려 있으면 그 카테고리만 추린다 */
+  function yearPrintModel(){
     var model = buildLedgerYearModel(state.ledgerYear);
+    var f = state.ledgerFilter;
+    var c = null;
+    if (f) {
+      for (var i = 0; i < model.cats.length; i++) if (model.cats[i].name === f) { c = model.cats[i]; break; }
+    }
+    if (c) {
+      var flist = model.list.filter(function(e){ return e.category === f; });
+      return { y: model.y, start: model.start, end: model.end, filter: f, list: flist, cats: [c],
+        months: model.months, plus: c.plus, minus: c.minus, net: c.net, totalCount: model.list.length };
+    }
+    return { y: model.y, start: model.start, end: model.end, filter: null, list: model.list, cats: model.cats,
+      months: model.months, plus: model.plus, minus: model.minus, net: model.net, totalCount: model.list.length };
+  }
+  function openLedgerYearPreview(){
+    var model = yearPrintModel();
     if (!model.list.length) return;
     preview = { kind: 'ledgerYear', model: model };
     buildLedgerYearPaper(els.printPaper, model);
@@ -3703,7 +4394,6 @@ body.gated .app{display:none}
     renderLedger();
   });
   els.catList.addEventListener('click', function(ev){
-    if (state.ledgerMode === 'year') return;
     var btn = ev.target.closest ? ev.target.closest('.catrow') : null;
     if (!btn) return;
     var cat = btn.getAttribute('data-cat');
@@ -3743,6 +4433,48 @@ body.gated .app{display:none}
   els.lgDate.addEventListener('input', updateLedgerSave);
   els.lgDate.addEventListener('change', updateLedgerSave);
   els.lgAmount.addEventListener('input', onAmountInput);
+
+  /* 자동이체 카드·시트 */
+  els.rbToggle.addEventListener('click', function(){
+    state.rbOpen = !state.rbOpen;
+    renderRecurringCard();
+  });
+  els.rbAddBtn.addEventListener('click', function(){ openRecurringSheet(null); });
+  els.rbList.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('button[data-rb-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-rb-act');
+    var id = btn.getAttribute('data-rule');
+    if (act === 'edit') {
+      var rule = findRule(id);
+      if (rule) openRecurringSheet(rule);
+    } else if (act === 'toggle') {
+      toggleRecurringRule(id);
+    } else if (act === 'delete') {
+      askDeleteRecurring(id);
+    }
+  });
+  els.recurringClose.addEventListener('click', closeRecurringSheet);
+  els.recurringCancel.addEventListener('click', closeRecurringSheet);
+  els.recurringOverlay.addEventListener('click', function(ev){
+    if (ev.target === els.recurringOverlay) closeRecurringSheet();
+  });
+  els.recurringForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    saveRecurringRule();
+  });
+  els.rbTypeBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      state.rbType = b.dataset.rbtype === 'plus' ? 'plus' : 'minus';
+      updateRbTypeButtons();
+    });
+  });
+  els.rbName.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbDay.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbStartMonth.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbStartMonth.addEventListener('change', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbAmount.addEventListener('input', onRbAmountInput);
+  els.rbDetail.addEventListener('input', hideRbMsg);
 
   /* 카테고리 관리 시트 */
   els.catManageBtn.addEventListener('click', openCatSheet);
@@ -3792,19 +4524,25 @@ body.gated .app{display:none}
     if (ev.key !== 'Escape') return;
     if (!els.previewOverlay.hidden) closePreview();
     else if (!els.confirmOverlay.hidden) closeConfirm();
+    else if (!els.recurringOverlay.hidden) closeRecurringSheet();
     else if (!els.ledgerOverlay.hidden) closeLedgerSheet();
     else if (!els.catOverlay.hidden) closeCatSheet();
     else if (!els.editorOverlay.hidden) closeEditor();
   });
 
   window.addEventListener('storage', function(ev){
-    if (ev.key === null || (ev.key && (ev.key.indexOf(PREFIX) === 0 || ev.key.indexOf(LPREFIX) === 0 || ev.key === CATEGORY_KEY))) {
+    if (ev.key === null || (ev.key && (ev.key.indexOf(PREFIX) === 0 || ev.key.indexOf(LPREFIX) === 0 ||
+        ev.key === CATEGORY_KEY || ev.key === RECURRING_KEY || ev.key === RECURRING_SKIPPED_KEY))) {
       loadCategories();
+      loadRecurring();
+      loadSkipped();
       loadEntries();
       loadLedger();
+      runRecurring();
       render();
       if (!els.catOverlay.hidden) renderCatManageList();
       if (!els.ledgerOverlay.hidden) renderCatGrid();
+      if (!els.recurringOverlay.hidden) renderRbCatGrid();
     }
   });
 
@@ -3830,11 +4568,16 @@ body.gated .app{display:none}
   /* ---------- 클라우드 동기화에서 부르는 연결점 ---------- */
   function reloadFromStorage(){
     loadCategories();
+    loadRecurring();
+    loadSkipped();
     loadEntries();
     loadLedger();
+    runRecurring();
     render();
+    flushRecurringToast();
     if (!els.catOverlay.hidden) renderCatManageList();
     if (!els.ledgerOverlay.hidden) renderCatGrid();
+    if (!els.recurringOverlay.hidden) renderRbCatGrid();
   }
   window.DiaryApp = { reload: reloadFromStorage, toast: toast };
 
@@ -3847,8 +4590,11 @@ body.gated .app{display:none}
 
   /* ---------- 시작 ---------- */
   loadCategories();
+  loadRecurring();
+  loadSkipped();
   loadEntries();
   loadLedger();
+  runRecurring();
   els.startDate.value = state.start;
   els.endDate.value = state.end;
   render();
@@ -3881,11 +4627,14 @@ const gate = window.DiaryGate;
 const app = window.DiaryApp;
 const PREFIXES = ['diary_entry_', 'ledger_entry_'];
 const CATEGORY_KEY = 'ledger_categories';
+const RECURRING_KEY = 'ledger_recurring';
+const RECURRING_SKIPPED_KEY = 'ledger_recurring_skipped';
 const UID_MARKER = 'diary_sync_uid';   /* 이 브라우저 캐시가 어느 계정 것인지 표시 */
 
 function isSyncedKey(k){
   if (typeof k !== 'string' || !k) return false;
   if (k === CATEGORY_KEY) return true;
+  if (k === RECURRING_KEY || k === RECURRING_SKIPPED_KEY) return true;
   for (let i = 0; i < PREFIXES.length; i++) if (k.indexOf(PREFIXES[i]) === 0) return true;
   return false;
 }
@@ -3984,7 +4733,7 @@ function pushRemove(key){
     } catch (err) { clearPending(key); throw err; }
   });
 }
-window.DiaryCloud = { pushSet: pushSet, pushRemove: pushRemove };
+window.DiaryCloud = { pushSet: pushSet, pushRemove: pushRemove, isSyncedKey: isSyncedKey };
 
 /* ---------- 오프라인 상태 표시 (작은 줄) ---------- */
 const netBar = document.getElementById('netBar');

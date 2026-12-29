@@ -22,7 +22,8 @@
 
 ## 저장 방식
 
-- 브라우저 `localStorage`에 키별로 즉시 저장합니다 (`diary_entry_*`, `ledger_entry_*`, `ledger_categories`).
+- 브라우저 `localStorage`에 키별로 즉시 저장합니다 (`diary_entry_*`, `ledger_entry_*`, `ledger_categories`, `ledger_recurring`, `ledger_recurring_skipped`).
+- 가계부의 `자동이체`는 `ledger_recurring` 한 키에 규칙을 저장하고, 이번 달 실행일이 지난 활성 규칙을 `ledger_entry_auto_*`(가계부)와 `diary_entry_auto_*`(달력 메모) 키로 한 번씩 자동 기록합니다(이미 키가 있으면 건너뛰어 중복 0건, 사용자가 지운 자동 키는 `ledger_recurring_skipped`에 남겨 재생성하지 않음).
 - 로그인한 계정의 Firestore `users/{uid}/kv/{key}` 문서에 같은 키 이름 그대로 미러링합니다 (`{ v: 값, updatedAt }`).
 - 로그인 직후: Firestore에 있는 값을 우선해 내려받고, 로컬에만 있는 키는 Firestore로 올립니다. (단, 오프라인 캐시에서 온 첫 스냅샷은 로컬을 덮지 않으며, 아직 Firestore에 올라가지 못한 로컬 쓰기가 있는 키는 로컬 값이 이깁니다.)
 - 로그인 후: 저장·수정·삭제할 때마다 Firestore에 쓰고, 다른 기기의 변경은 실시간으로 받아 반영합니다.
