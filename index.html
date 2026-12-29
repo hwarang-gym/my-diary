@@ -1344,6 +1344,7 @@ body.gated .app{display:none}
     ledgerType: 'minus',
     ledgerCategory: '',
     catAddOpen: false,
+    rbCatAddOpen: false,
     rbEditId: null,
     rbType: 'minus',
     rbCategory: '',
@@ -2473,6 +2474,70 @@ body.gated .app{display:none}
     });
     els.rbWdNote.hidden = !(weekly && state.rbWeekdays.length === 0);
   }
+  /* 고정지출 시트의 카테고리 그리드 맨 끝 「＋」: 그 자리에서 이름을 입력해 추가하고 바로 선택한다 */
+  function addCategoryFromRbPick(){
+    var input = document.getElementById('rbCatPickInput');
+    var msgEl = document.getElementById('rbCatPickMsg');
+    if (!input) return false;
+    function fail(m){ if (msgEl) { msgEl.textContent = m; msgEl.hidden = false; } return false; }
+    var name = input.value.trim();
+    if (!name) return fail('카테고리 이름을 입력해 주세요.');
+    if (name.length > CATEGORY_MAX) return fail('카테고리 이름은 ' + CATEGORY_MAX + '자까지 쓸 수 있어요.');
+    if (CATEGORIES.indexOf(name) !== -1) return fail('이미 있는 카테고리예요.');
+    CATEGORIES.push(name);
+    if (!saveCategories()) { CATEGORIES.pop(); return false; }
+    state.rbCatAddOpen = false;
+    state.rbCategory = name;
+    renderRbCatGrid();
+    updateRbCatPick();
+    updateRecurringSave();
+    renderLedger();
+    toast('카테고리를 추가했어요');
+    try { els.rbAmount.focus(); } catch (err) {}
+    return true;
+  }
+  function appendRbCatPickAdder(){
+    var row = document.createElement('div');
+    row.className = 'cat-add-inline';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'rbCatPickInput';
+    input.maxLength = CATEGORY_MAX;
+    input.placeholder = '새 카테고리 이름 (최대 ' + CATEGORY_MAX + '자)';
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'done';
+    input.setAttribute('aria-label', '새 카테고리 이름');
+    input.addEventListener('input', function(){
+      var m = document.getElementById('rbCatPickMsg');
+      if (m) { m.textContent = ''; m.hidden = true; }
+    });
+    input.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter') { ev.preventDefault(); addCategoryFromRbPick(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); state.rbCatAddOpen = false; renderRbCatGrid(); }
+    });
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn primary cat-pick-add-btn';
+    addBtn.id = 'rbCatPickAddBtn';
+    addBtn.textContent = '추가';
+    addBtn.addEventListener('click', function(){ addCategoryFromRbPick(); });
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn cat-pick-cancel-btn';
+    cancelBtn.id = 'rbCatPickCancelBtn';
+    cancelBtn.textContent = '취소';
+    cancelBtn.addEventListener('click', function(){ state.rbCatAddOpen = false; renderRbCatGrid(); });
+    row.appendChild(input);
+    row.appendChild(addBtn);
+    row.appendChild(cancelBtn);
+    els.rbCatGrid.appendChild(row);
+    var msg = document.createElement('p');
+    msg.className = 'cat-msg cat-pick-msg';
+    msg.id = 'rbCatPickMsg';
+    msg.setAttribute('role', 'alert');
+    msg.hidden = true;
+    els.rbCatGrid.appendChild(msg);
+  }
   function renderRbCatGrid(){
     els.rbCatGrid.innerHTML = '';
     var names = CATEGORIES.slice();
@@ -2480,9 +2545,8 @@ body.gated .app{display:none}
     if (!names.length) {
       var em = document.createElement('div');
       em.className = 'cat-none';
-      em.textContent = '등록된 카테고리가 없어요. 가계부 ‘관리’에서 먼저 추가해 주세요.';
+      em.textContent = '등록된 카테고리가 없어요. ＋를 눌러 추가해 주세요.';
       els.rbCatGrid.appendChild(em);
-      return;
     }
     names.forEach(function(name){
       var temp = CATEGORIES.indexOf(name) === -1;
@@ -2499,6 +2563,22 @@ body.gated .app{display:none}
       });
       els.rbCatGrid.appendChild(b);
     });
+    if (state.rbCatAddOpen) {
+      appendRbCatPickAdder();
+      return;
+    }
+    var plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'catpick cat-add-pick';
+    plus.id = 'rbCatAddPickBtn';
+    plus.setAttribute('aria-label', '카테고리 추가');
+    plus.textContent = '＋';
+    plus.addEventListener('click', function(){
+      state.rbCatAddOpen = true;
+      renderRbCatGrid();
+      try { var inp = document.getElementById('rbCatPickInput'); if (inp) inp.focus(); } catch (err) {}
+    });
+    els.rbCatGrid.appendChild(plus);
   }
   function updateRbCatPick(){
     var kids = els.rbCatGrid.children;
@@ -2564,6 +2644,7 @@ body.gated .app{display:none}
     els.rbStartDate.value = weekly ? rule.startDate : isoOf(new Date());
     els.rbAmount.value = (rule && rule.amount > 0) ? fmtNum(rule.amount) : '';
     els.rbDetail.value = rule ? (rule.detail || '') : '';
+    state.rbCatAddOpen = false;
     hideRbMsg();
     updateRbTypeButtons();
     updateRbFreqUI();
@@ -2576,6 +2657,7 @@ body.gated .app{display:none}
     els.recurringOverlay.hidden = true;
     state.rbEditId = null;
     state.rbCategory = '';
+    state.rbCatAddOpen = false;
     state.rbFreq = 'monthly';
     state.rbWeekdays = [];
     hideRbMsg();
