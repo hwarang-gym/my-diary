@@ -311,6 +311,10 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 
 /* ---------- 시트 / 확인창 ---------- */
 .overlay{position:fixed;inset:0;z-index:50;background:rgb(0 0 0 / .4);display:flex;align-items:flex-end;justify-content:center}
+/* 고정지출 관리 위에 추가/수정 시트, 그 위에 삭제 확인창이 뜨도록 층을 나눈다 */
+#rbManageOverlay{z-index:50}
+#recurringOverlay{z-index:60}
+#confirmOverlay{z-index:70}
 .overlay.center{align-items:center;padding:20px}
 @media (min-width:640px){
   .overlay{align-items:center;padding:20px}
@@ -474,7 +478,10 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
   .lentry .entry-acts .iconbtn:hover{background:var(--card)}
 }
 
-/* 자동이체 카드 */
+/* 고정지출 관리 시트 */
+.rb-manage-sum{font-size:15px;font-weight:700;color:var(--quiet);text-align:center;letter-spacing:-.01em;line-height:1.4;margin:0 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+.rb-manage-add{margin-bottom:10px;font-weight:700}
+.rb-manage-list{margin-top:2px}
 .rb-card{display:flex;flex-direction:column;gap:4px}
 .rb-toggle{justify-content:center}
 .rb-summary{font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
@@ -775,7 +782,7 @@ body.gated .app{display:none}
           <span class="today-tag" id="todayTag" hidden>오늘</span>
           <span class="holiday-tag" id="holidayTag" hidden></span>
         </div>
-        <div class="rb-chips" id="rbChips" hidden aria-label="자동이체 안내"></div>
+        <div class="rb-chips" id="rbChips" hidden aria-label="고정지출 안내"></div>
         <button type="button" class="btn primary block" id="addBtn">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>메모 추가
         </button>
@@ -855,7 +862,7 @@ body.gated .app{display:none}
             <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>내역 추가
           </button>
           <button type="button" class="btn lg-add-rb" id="rbAddBtn">
-            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>자동이체
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>고정지출
           </button>
         </div>
       </div>
@@ -882,16 +889,6 @@ body.gated .app{display:none}
         </div>
         <p class="card-hint" id="catHint">카테고리를 누르면 해당 내역만 모아 보여줘요</p>
         <div class="cat-list" id="catList" role="group" aria-label="카테고리별 정산"></div>
-      </div>
-
-      <div class="card rb-card" id="rbCard">
-        <button type="button" class="detail-toggle rb-toggle" id="rbToggle" aria-expanded="false" aria-controls="rbBody">
-          <span class="rb-summary" id="rbSummary" aria-live="polite">자동이체 등록 0건</span>
-          <span class="detail-arrow" id="rbArrow" aria-hidden="true">▾</span>
-        </button>
-        <div class="rb-body" id="rbBody" hidden>
-          <div class="rb-list" id="rbList" role="group" aria-label="자동이체 목록"></div>
-        </div>
       </div>
 
       <div class="card year-months-card" id="lgYearMonthsCard" hidden>
@@ -976,11 +973,28 @@ body.gated .app{display:none}
   </div>
 </div>
 
-<!-- 자동이체 추가 / 수정 -->
+<!-- 고정지출 관리 -->
+<div class="overlay" id="rbManageOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rbManageTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="rbManageTitle">고정지출 관리</h2>
+      <button type="button" class="iconbtn sheet-close" id="rbManageClose" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <p class="rb-manage-sum" id="rbSummary" aria-live="polite">등록된 고정지출이 없어요</p>
+    <button type="button" class="btn primary block rb-manage-add" id="rbManageAddBtn">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>고정지출 추가
+    </button>
+    <div class="rb-list rb-manage-list" id="rbList" role="group" aria-label="고정지출 목록"></div>
+  </div>
+</div>
+
+<!-- 고정지출 추가 / 수정 -->
 <div class="overlay" id="recurringOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="recurringTitle">
     <div class="sheet-head">
-      <h2 class="sheet-title" id="recurringTitle">자동이체 추가</h2>
+      <h2 class="sheet-title" id="recurringTitle">고정지출 추가</h2>
       <button type="button" class="iconbtn sheet-close" id="recurringClose" aria-label="닫기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
       </button>
@@ -1021,12 +1035,12 @@ body.gated .app{display:none}
       </div>
       <div class="field">
         <span class="cap">카테고리</span>
-        <div class="cat-grid" id="rbCatGrid" role="group" aria-label="자동이체 카테고리"></div>
+        <div class="cat-grid" id="rbCatGrid" role="group" aria-label="고정지출 카테고리"></div>
       </div>
       <label class="field"><span class="cap">금액</span>
         <span class="amount-wrap"><input type="text" id="rbAmount" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="0" aria-label="금액"><span class="won">원</span></span>
       </label>
-      <label class="field"><span class="cap">세부내용 <span class="opt">(선택)</span></span><input type="text" id="rbDetail" maxlength="40" placeholder="예: 국민은행 자동이체" autocomplete="off"></label>
+      <label class="field"><span class="cap">세부내용 <span class="opt">(선택)</span></span><input type="text" id="rbDetail" maxlength="40" placeholder="예: 국민은행 이체" autocomplete="off"></label>
       <p class="cat-msg" id="rbMsg" role="alert" hidden></p>
       <div class="form-actions">
         <button type="button" class="btn" id="recurringCancel">취소</button>
@@ -1330,7 +1344,6 @@ body.gated .app{display:none}
     ledgerType: 'minus',
     ledgerCategory: '',
     catAddOpen: false,
-    rbOpen: false,
     rbEditId: null,
     rbType: 'minus',
     rbCategory: '',
@@ -1653,7 +1666,7 @@ body.gated .app{display:none}
       loadLedger();
       loadEntries();
       if (document.body.classList.contains('gated')) pendingRecurringToast += created;
-      else toast('자동이체 ' + created + '건을 가계부에 기록했어요');
+      else toast('고정지출 ' + created + '건을 가계부에 기록했어요');
     }
     return created;
   }
@@ -1661,7 +1674,7 @@ body.gated .app{display:none}
     if (pendingRecurringToast > 0 && !document.body.classList.contains('gated')) {
       var n = pendingRecurringToast;
       pendingRecurringToast = 0;
-      toast('자동이체 ' + n + '건을 가계부에 기록했어요');
+      toast('고정지출 ' + n + '건을 가계부에 기록했어요');
     }
   }
 
@@ -1914,13 +1927,12 @@ body.gated .app{display:none}
     catCard: $('catCard'),
     catTitle: $('catTitle'),
     catHint: $('catHint'),
-    rbCard: $('rbCard'),
-    rbToggle: $('rbToggle'),
     rbSummary: $('rbSummary'),
-    rbArrow: $('rbArrow'),
-    rbBody: $('rbBody'),
     rbAddBtn: $('rbAddBtn'),
     rbList: $('rbList'),
+    rbManageOverlay: $('rbManageOverlay'),
+    rbManageClose: $('rbManageClose'),
+    rbManageAddBtn: $('rbManageAddBtn'),
     lgYearMonthsCard: $('lgYearMonthsCard'),
     lgYearMonths: $('lgYearMonths'),
     lgFilterStats: $('lgFilterStats'),
@@ -1943,7 +1955,7 @@ body.gated .app{display:none}
     ledgerTitle: $('ledgerTitle'),
     ledgerClose: $('ledgerClose'),
     ledgerForm: $('ledgerForm'),
-    typeBtns: Array.prototype.slice.call(document.querySelectorAll('.type-btn')),
+    typeBtns: Array.prototype.slice.call(document.querySelectorAll('#ledgerOverlay .type-btn')),
     lgDate: $('lgDate'),
     catGrid: $('catGrid'),
     lgAmount: $('lgAmount'),
@@ -1962,8 +1974,8 @@ body.gated .app{display:none}
     recurringTitle: $('recurringTitle'),
     recurringClose: $('recurringClose'),
     recurringForm: $('recurringForm'),
-    rbTypeBtns: Array.prototype.slice.call(document.querySelectorAll('.rb-type-btn')),
-    rbFreqBtns: Array.prototype.slice.call(document.querySelectorAll('.rb-freq-btn')),
+    rbTypeBtns: Array.prototype.slice.call(document.querySelectorAll('#recurringOverlay .rb-type-btn')),
+    rbFreqBtns: Array.prototype.slice.call(document.querySelectorAll('#recurringOverlay .rb-freq-btn')),
     rbName: $('rbName'),
     rbMonthlyFields: $('rbMonthlyFields'),
     rbWeeklyFields: $('rbWeeklyFields'),
@@ -2058,7 +2070,7 @@ body.gated .app{display:none}
       var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[dow] +
         (hol ? ', ' + hol.name : '') +
         (c ? ', 메모 ' + c + '개' : ', 메모 없음') +
-        (rb ? ', 자동이체 ' + rb.length + '건' : '');
+        (rb ? ', 고정지출 ' + rb.length + '건' : '');
       html += '<button type="button" class="' + cls + '" data-date="' + iso + '"' +
         ' aria-label="' + label + '" aria-pressed="' + (iso === state.selected) + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
@@ -2089,7 +2101,7 @@ body.gated .app{display:none}
     due.forEach(function(rule){
       var chip = document.createElement('div');
       chip.className = 'rb-chip';
-      chip.textContent = '\uD83D\uDD01 자동이체: ' + rule.name + ' ' + amountText(rule.type, rule.amount);
+      chip.textContent = '\uD83D\uDD01 고정지출: ' + rule.name + ' ' + amountText(rule.type, rule.amount);
       els.rbChips.appendChild(chip);
     });
     els.rbChips.hidden = false;
@@ -2299,9 +2311,9 @@ body.gated .app{display:none}
     renderLedgerMonth();
   }
 
-  /* ---------- 자동이체 카드 (접이식) ---------- */
+  /* ---------- 고정지출 관리 시트 ---------- */
   function recurringSummaryText(){
-    if (!RULES.length) return '자동이체 등록 0건';
+    if (!RULES.length) return '등록된 고정지출이 없어요';
     var active = 0, paused = 0, plus = 0, minus = 0;
     var sy = state.ledgerYear, sm = state.ledgerMonth;
     RULES.forEach(function(r){
@@ -2314,7 +2326,7 @@ body.gated .app{display:none}
         paused++;
       }
     });
-    var s = '자동이체 ' + RULES.length + '건';
+    var s = '등록 ' + RULES.length + '건';
     if (paused) s += ' (일시정지 ' + paused + '건)';
     if (active) {
       var amt;
@@ -2326,12 +2338,18 @@ body.gated .app{display:none}
     return s;
   }
   function renderRecurringCard(){
-    if (!els.rbCard) return;
+    if (!els.rbSummary || !els.rbList) return;
     els.rbSummary.textContent = recurringSummaryText();
-    els.rbToggle.setAttribute('aria-expanded', String(state.rbOpen));
-    els.rbArrow.textContent = state.rbOpen ? '▴' : '▾';
-    els.rbBody.hidden = !state.rbOpen;
     renderRecurringList();
+  }
+  function openRbManage(){
+    renderRecurringCard();
+    els.rbManageOverlay.hidden = false;
+    syncOverlays();
+  }
+  function closeRbManage(){
+    els.rbManageOverlay.hidden = true;
+    syncOverlays();
   }
   function renderRecurringList(){
     if (!els.rbList) return;
@@ -2339,7 +2357,7 @@ body.gated .app{display:none}
     if (!RULES.length) {
       var em = document.createElement('div');
       em.className = 'rb-empty';
-      em.textContent = '등록된 자동이체가 없어요.';
+      em.textContent = '등록된 고정지출이 없어요.';
       els.rbList.appendChild(em);
       return;
     }
@@ -2382,7 +2400,7 @@ body.gated .app{display:none}
       ed.className = 'btn rb-act';
       ed.setAttribute('data-rb-act', 'edit');
       ed.setAttribute('data-rule', rule.id);
-      ed.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 수정');
+      ed.setAttribute('aria-label', '‘' + rule.name + '’ 고정지출 수정');
       ed.textContent = '수정';
       acts.appendChild(ed);
       var tg = document.createElement('button');
@@ -2390,7 +2408,7 @@ body.gated .app{display:none}
       tg.className = 'btn rb-act';
       tg.setAttribute('data-rb-act', 'toggle');
       tg.setAttribute('data-rule', rule.id);
-      tg.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 ' + (rule.active ? '일시정지' : '다시 시작'));
+      tg.setAttribute('aria-label', '‘' + rule.name + '’ 고정지출 ' + (rule.active ? '일시정지' : '다시 시작'));
       tg.textContent = rule.active ? '일시정지' : '다시 시작';
       acts.appendChild(tg);
       var dl = document.createElement('button');
@@ -2398,7 +2416,7 @@ body.gated .app{display:none}
       dl.className = 'btn rb-act rb-del';
       dl.setAttribute('data-rb-act', 'delete');
       dl.setAttribute('data-rule', rule.id);
-      dl.setAttribute('aria-label', '‘' + rule.name + '’ 자동이체 삭제');
+      dl.setAttribute('aria-label', '‘' + rule.name + '’ 고정지출 삭제');
       dl.textContent = '삭제';
       acts.appendChild(dl);
       item.appendChild(acts);
@@ -2413,12 +2431,12 @@ body.gated .app{display:none}
     if (!saveRecurring()) { rule.active = !rule.active; return; }
     var created = rule.active ? runRecurring() : 0;
     render();
-    if (!created) toast(rule.active ? '자동이체를 다시 시작했어요' : '자동이체를 일시정지했어요');
+    if (!created) toast(rule.active ? '고정지출을 다시 시작했어요' : '고정지출을 일시정지했어요');
   }
   function askDeleteRecurring(id){
     var rule = findRule(id);
     if (!rule) return;
-    els.confirmTitle.textContent = '‘' + rule.name + '’ 자동이체를 삭제할까요?';
+    els.confirmTitle.textContent = '‘' + rule.name + '’ 고정지출을 삭제할까요?';
     els.confirmSub.textContent = '이미 가계부와 달력에 기록된 내역은 지워지지 않습니다.';
     state.delKind = 'recurring';
     state.delId = id;
@@ -2434,7 +2452,7 @@ body.gated .app{display:none}
     return true;
   }
 
-  /* ---------- 자동이체 입력 시트 ---------- */
+  /* ---------- 고정지출 입력 시트 ---------- */
   function showRbMsg(msg){ els.rbMsg.textContent = msg; els.rbMsg.hidden = false; }
   function hideRbMsg(){ els.rbMsg.textContent = ''; els.rbMsg.hidden = true; }
   function updateRbTypeButtons(){
@@ -2534,7 +2552,7 @@ body.gated .app{display:none}
   }
   function openRecurringSheet(rule){
     state.rbEditId = rule ? rule.id : null;
-    els.recurringTitle.textContent = rule ? '자동이체 수정' : '자동이체 추가';
+    els.recurringTitle.textContent = rule ? '고정지출 수정' : '고정지출 추가';
     var weekly = !!rule && rule.freq === 'weekly';
     state.rbFreq = weekly ? 'weekly' : 'monthly';
     state.rbWeekdays = weekly ? sortWeekdays(rule.weekdays || []) : [];
@@ -2602,7 +2620,7 @@ body.gated .app{display:none}
     closeRecurringSheet();
     var created = runRecurring();
     render();
-    if (!created) toast(wasEdit ? '자동이체를 수정했어요' : '자동이체를 추가했어요');
+    if (!created) toast(wasEdit ? '고정지출을 수정했어요' : '고정지출을 추가했어요');
   }
 
   function renderCatRows(model, interactive){
@@ -2849,7 +2867,7 @@ body.gated .app{display:none}
     if (e.autoRuleId) {
       var autoTag = document.createElement('span');
       autoTag.className = 'llink';
-      autoTag.textContent = '자동이체 기록';
+      autoTag.textContent = '고정지출 기록';
       foot.appendChild(autoTag);
     }
     var acts = document.createElement('div');
@@ -3322,7 +3340,7 @@ body.gated .app{display:none}
 
   /* ---------- 오버레이 관리 ---------- */
   function syncOverlays(){
-    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.recurringOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden;
+    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.rbManageOverlay.hidden || !els.recurringOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden;
     document.body.classList.toggle('modal-open', any);
     document.body.classList.toggle('print-mode', !els.previewOverlay.hidden);
   }
@@ -3578,7 +3596,7 @@ body.gated .app{display:none}
       closeConfirm();
       if (deleteRecurringRule(id)) {
         render();
-        toast('자동이체를 삭제했어요');
+        toast('고정지출을 삭제했어요');
       }
       return;
     }
@@ -4605,12 +4623,13 @@ body.gated .app{display:none}
   els.lgDate.addEventListener('change', updateLedgerSave);
   els.lgAmount.addEventListener('input', onAmountInput);
 
-  /* 자동이체 카드·시트 */
-  els.rbToggle.addEventListener('click', function(){
-    state.rbOpen = !state.rbOpen;
-    renderRecurringCard();
+  /* 고정지출 관리·시트 */
+  els.rbAddBtn.addEventListener('click', openRbManage);
+  els.rbManageClose.addEventListener('click', closeRbManage);
+  els.rbManageOverlay.addEventListener('click', function(ev){
+    if (ev.target === els.rbManageOverlay) closeRbManage();
   });
-  els.rbAddBtn.addEventListener('click', function(){ openRecurringSheet(null); });
+  els.rbManageAddBtn.addEventListener('click', function(){ openRecurringSheet(null); });
   els.rbList.addEventListener('click', function(ev){
     var btn = ev.target.closest ? ev.target.closest('button[data-rb-act]') : null;
     if (!btn) return;
@@ -4720,6 +4739,7 @@ body.gated .app{display:none}
     if (!els.previewOverlay.hidden) closePreview();
     else if (!els.confirmOverlay.hidden) closeConfirm();
     else if (!els.recurringOverlay.hidden) closeRecurringSheet();
+    else if (!els.rbManageOverlay.hidden) closeRbManage();
     else if (!els.ledgerOverlay.hidden) closeLedgerSheet();
     else if (!els.catOverlay.hidden) closeCatSheet();
     else if (!els.editorOverlay.hidden) closeEditor();
