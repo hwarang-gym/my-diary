@@ -177,6 +177,12 @@ html[data-wide] .app{max-width:640px}
 
 /* ---------- 달력 ---------- */
 .cal-head{display:grid;grid-template-columns:44px 1fr 44px auto;align-items:center;gap:4px}
+/* 달력 상단 표시 안내: 실제 셀의 고정지출 점(.rbdot)·메모 수 배지(.cnt)와 같은 모양·색 */
+.cal-legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 4px;font-size:12px;font-weight:600;line-height:17px;color:var(--quiet);white-space:nowrap}
+.cal-legend .cl-item{display:inline-flex;align-items:center;gap:4px}
+.cal-legend .cl-sep{color:var(--faint)}
+.cal-legend .rbdot{display:inline-block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--rb)}
+.cal-legend .cnt{display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:12.5px;font-weight:700;line-height:17px;text-align:center}
 .cal-title{text-align:center;font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .today-btn{padding:0 10px;font-size:15px}
 .weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}
@@ -760,6 +766,11 @@ body.gated .app{display:none}
   <main>
     <section id="calendarView" aria-label="달력">
       <div class="card cal-card">
+        <div class="cal-legend" aria-label="달력 표시 안내">
+          <span class="cl-item"><span class="rbdot" aria-hidden="true"></span>고정지출</span>
+          <span class="cl-sep" aria-hidden="true">·</span>
+          <span class="cl-item"><span class="cnt" aria-hidden="true">1</span>메모 수</span>
+        </div>
         <div class="cal-head">
           <button type="button" class="iconbtn" id="prevMonth" aria-label="이전 달">
             <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
