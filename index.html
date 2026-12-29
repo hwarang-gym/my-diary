@@ -177,12 +177,18 @@ html[data-wide] .app{max-width:640px}
 
 /* ---------- 달력 ---------- */
 .cal-head{display:grid;grid-template-columns:44px 1fr 44px auto;align-items:center;gap:4px}
-/* 달력 상단 표시 안내: 실제 셀의 고정지출 점(.rbdot)·메모 수 배지(.cnt)와 같은 모양·색 */
+/* 달력 상단 표시 안내: 실제 셀의 고정지출 점(.rbdot)·메모 수 배지(.cnt)·고정지출 메모 배지(.cnt-auto)와 같은 모양·색 */
 .cal-legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 4px;font-size:12px;font-weight:600;line-height:17px;color:var(--quiet);white-space:nowrap}
 .cal-legend .cl-item{display:inline-flex;align-items:center;gap:4px}
 .cal-legend .cl-sep{color:var(--faint)}
 .cal-legend .rbdot{display:inline-block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--rb)}
 .cal-legend .cnt{display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:12.5px;font-weight:700;line-height:17px;text-align:center}
+.cal-legend .cnt.cnt-auto{background:var(--minus);color:var(--card)}
+@media (max-width:380px){
+  .cal-legend{gap:4px;font-size:11.5px}
+  .cal-legend .cl-item{gap:3px}
+  .cal-legend .cnt{min-width:16px;height:16px;padding:0 3px;font-size:11.5px;line-height:16px}
+}
 .cal-title{text-align:center;font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .today-btn{padding:0 10px;font-size:15px}
 .weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}
@@ -213,6 +219,11 @@ html[data-wide] .app{max-width:640px}
   background:var(--key);color:var(--on-key);
   font-size:12.5px;font-weight:700;line-height:17px;text-align:center;
 }
+/* 고정지출 자동 메모 배지: 빨간 동그라미(흰 글자는 테마의 카드색으로 밝기 자동 대비) */
+.day .cnt.cnt-auto{background:var(--minus);color:var(--card)}
+/* 직접 메모와 고정지출 메모가 둘 다 있는 날: 나란히 작게 두 배지 */
+.day .cnt-row{display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;height:15px}
+.day .cnt-row .cnt{min-width:15px;height:15px;padding:0 3px;font-size:11px;line-height:15px}
 .day .cnt:empty{visibility:hidden}
 .day .hname{
   max-width:100%;font-size:9.5px;font-weight:700;line-height:11px;letter-spacing:-.04em;
@@ -230,6 +241,7 @@ html[data-wide] .app{max-width:640px}
 .day.sel .dnum{color:var(--on-key)}
 .day.sel .hname{color:var(--on-key)}
 .day.sel .cnt{background:var(--on-key);color:var(--key);opacity:1}
+.day.sel .cnt.cnt-auto{background:var(--minus);color:var(--card);box-shadow:0 0 0 1px var(--on-key);opacity:1}
 .day:active{transform:scale(.94)}
 @media (hover:hover){
   .day:not(.sel):hover{background:var(--fill)}
@@ -327,7 +339,10 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
   .overlay.center{padding:20px}
 }
 .sheet{
-  width:100%;max-width:540px;max-height:92vh;overflow:auto;
+  width:100%;max-width:540px;
+  max-height:88vh;
+  max-height:min(88dvh, 720px);
+  display:flex;flex-direction:column;overflow:hidden;
   background:var(--card);border-radius:20px 20px 0 0;
   padding:14px 16px calc(16px + env(safe-area-inset-bottom));
   box-shadow:var(--shadow-sheet);
@@ -337,7 +352,18 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
   .sheet{border-radius:20px;padding-bottom:18px}
 }
 @keyframes pop{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-.sheet-head{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-bottom:8px}
+.sheet-head{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-bottom:8px;flex:0 0 auto}
+/* 시트가 화면 높이에 닿아도 제목·닫기 버튼은 위에 고정하고, 내용만 시트 안에서 스크롤한다 */
+#editorOverlay .sheet > .form,
+#ledgerOverlay .sheet > .form,
+#recurringOverlay .sheet > .form{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px 2px}
+#editorOverlay .sheet > .form > *,
+#ledgerOverlay .sheet > .form > *,
+#recurringOverlay .sheet > .form > *{flex:0 0 auto}
+#rbManageOverlay .sheet > .rb-manage-sum,
+#rbManageOverlay .sheet > .rb-manage-add{flex:0 0 auto}
+#rbManageOverlay .rb-manage-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-left:-4px;margin-right:-4px;padding:2px 4px}
+#rbManageOverlay .rb-manage-list > *{flex:0 0 auto}
 .sheet-title{font-size:19px;font-weight:800;letter-spacing:-.02em}
 .sheet-close{position:absolute;right:-4px;top:0}
 .form{display:flex;flex-direction:column;gap:12px}
@@ -539,13 +565,19 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 .cat-add-row .field{flex:1 1 auto;min-width:0}
 .cat-add-btn{flex:0 0 auto;height:48px;padding:0 18px}
 .cat-msg{font-size:13.5px;font-weight:600;color:var(--minus);padding-left:2px;margin-top:-4px;line-height:1.4}
-.cat-manage-list{display:flex;flex-direction:column;margin-top:14px}
-.cat-mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:4px 0 4px 12px}
+#catOverlay #catAddForm{flex:0 0 auto}
+#catOverlay #catManageList{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:12px -4px 0;padding:2px 4px}
+.cat-manage-list{display:flex;flex-direction:column}
+.cat-mrow{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:52px;padding:4px 0}
 .cat-mrow + .cat-mrow{border-top:1px solid rgb(128 128 128 / .16)}
+.cat-mrow.drag-shift{transition:transform .16s cubic-bezier(.2,.7,.2,1)}
+.cat-mrow.dragging{opacity:.94;background:var(--card);border-top-color:transparent !important;border-radius:12px;z-index:3;transition:none;box-shadow:0 10px 24px rgb(0 0 0 / .18), inset 0 0 0 2px var(--key)}
+.cat-grip{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:40px;height:44px;margin-left:-8px;border-radius:10px;color:var(--quiet);font-size:21px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.cat-grip:active{background:var(--fill);cursor:grabbing}
 .cat-mname{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
 .cat-del-btn{flex:0 0 auto;height:44px;padding:0 14px;font-size:14.5px;background:var(--fill);color:var(--minus)}
-.cat-manage-empty{text-align:center;color:var(--quiet);font-size:15px;line-height:1.5;padding:20px 0 10px}
-.cat-done-btn{margin-top:14px}
+.cat-manage-empty{flex:0 0 auto;text-align:center;color:var(--quiet);font-size:15px;line-height:1.5;padding:20px 0 10px}
+.cat-done-btn{flex:0 0 auto;margin-top:14px}
 .field input[type="text"]{width:100%;height:48px;padding:0 14px;border:none;border-radius:var(--r-part);background:var(--fill);color:var(--text);font-size:17px;font-weight:500;-webkit-appearance:none;appearance:none}
 .amount-wrap{position:relative;display:block}
 .amount-wrap input[type="text"]{height:54px;padding:0 40px 0 14px;text-align:right;font-size:22px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -770,6 +802,8 @@ body.gated .app{display:none}
           <span class="cl-item"><span class="rbdot" aria-hidden="true"></span>고정지출</span>
           <span class="cl-sep" aria-hidden="true">·</span>
           <span class="cl-item"><span class="cnt" aria-hidden="true">1</span>메모 수</span>
+          <span class="cl-sep" aria-hidden="true">·</span>
+          <span class="cl-item"><span class="cnt cnt-auto" aria-hidden="true">1</span>고정지출 메모</span>
         </div>
         <div class="cal-head">
           <button type="button" class="iconbtn" id="prevMonth" aria-label="이전 달">
@@ -1868,11 +1902,14 @@ body.gated .app{display:none}
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return cmpDisplay(a, b);
   }
+  /* 자동이체가 만든 메모인지: id와 저장 키가 모두 'auto_'로 시작한다(loadEntries가 id를 키에서 채우든 개체에서 읽든 같은 값) */
+  function isAutoEntryId(id){ return typeof id === 'string' && id.indexOf('auto_') === 0; }
   function countMap(){
     var m = {};
     for (var i = 0; i < allEntries.length; i++) {
-      var d = allEntries[i].date;
-      m[d] = (m[d] || 0) + 1;
+      var e = allEntries[i];
+      var c = m[e.date] || (m[e.date] = { manual: 0, auto: 0 });
+      if (isAutoEntryId(e.id)) c.auto++; else c.manual++;
     }
     return m;
   }
@@ -2068,7 +2105,9 @@ body.gated .app{display:none}
       var d = new Date(y, m, 1 - firstDow + i);
       var iso = isoOf(d);
       var dow = d.getDay();
-      var c = counts[iso] || 0;
+      var cm = counts[iso] || null;
+      var manual = cm ? cm.manual : 0;
+      var auto = cm ? cm.auto : 0;
       var inMonth = d.getMonth() === m;
       var rb = inMonth ? (rbMap[iso] || null) : null;
       var cls = 'day';
@@ -2079,15 +2118,27 @@ body.gated .app{display:none}
       if (iso === state.selected) cls += ' sel';
       var hol = holidayOf(iso);
       if (hol) cls += ' holiday';
+      var memoParts = [];
+      if (manual) memoParts.push('직접 메모 ' + manual + '개');
+      if (auto) memoParts.push('고정지출 메모 ' + auto + '개');
       var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[dow] +
         (hol ? ', ' + hol.name : '') +
-        (c ? ', 메모 ' + c + '개' : ', 메모 없음') +
+        (memoParts.length ? ', ' + memoParts.join(', ') : ', 메모 없음') +
         (rb ? ', 고정지출 ' + rb.length + '건' : '');
+      var badges = '';
+      if (manual && auto) {
+        badges = '<span class="cnt-row"><span class="cnt">' + manual + '</span>' +
+          '<span class="cnt cnt-auto">' + auto + '</span></span>';
+      } else if (manual) {
+        badges = '<span class="cnt">' + manual + '</span>';
+      } else if (auto) {
+        badges = '<span class="cnt cnt-auto">' + auto + '</span>';
+      }
       html += '<button type="button" class="' + cls + '" data-date="' + iso + '"' +
         ' aria-label="' + label + '" aria-pressed="' + (iso === state.selected) + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
         (hol ? '<span class="hname">' + hol.short + '</span>' : '') +
-        (c ? '<span class="cnt">' + c + '</span>' : '') +
+        badges +
         (rb ? '<span class="rbdot" aria-hidden="true"></span>' : '') +
         '</button>';
     }
@@ -3086,10 +3137,18 @@ body.gated .app{display:none}
       els.catManageList.appendChild(em);
       return;
     }
-    CATEGORIES.forEach(function(name){
+    CATEGORIES.forEach(function(name, idx){
       var row = document.createElement('div');
       row.className = 'cat-mrow';
       row.setAttribute('data-cat', name);
+      var grip = document.createElement('button');
+      grip.type = 'button';
+      grip.className = 'cat-grip';
+      grip.setAttribute('data-cat-grip', name);
+      grip.setAttribute('aria-label', '‘' + name + '’ 카테고리 순서 바꾸기 (위아래로 끌기)');
+      grip.title = '위아래로 끌어 순서를 바꿔요';
+      grip.textContent = '≡';
+      row.appendChild(grip);
       var nm = document.createElement('span');
       nm.className = 'cat-mname';
       nm.textContent = name;
@@ -3105,14 +3164,171 @@ body.gated .app{display:none}
       els.catManageList.appendChild(row);
     });
   }
+  /* ---------- 카테고리 순서 드래그(왼쪽 ≡ 손잡이를 잡았을 때만) ---------- */
+  var catDrag = null;
+  var catDragRaf = 0;
+  var CAT_DRAG_EDGE = 52, CAT_DRAG_MAX_SPEED = 12;
+  function catDragOrder(others, from, target){
+    var order = others.slice();
+    order.splice(target, 0, from);
+    return order;
+  }
+  function catDragUpdate(){
+    if (!catDrag) return;
+    var d = catDrag;
+    var list = els.catManageList;
+    var listRect = list.getBoundingClientRect();
+    var y = d.lastY;
+    /* 목록 위·아래 끝에 가까우면 자동으로 스크롤 */
+    var speed = 0;
+    if (y < listRect.top + CAT_DRAG_EDGE) {
+      var up = (listRect.top + CAT_DRAG_EDGE - y) / CAT_DRAG_EDGE;
+      speed = -Math.min(CAT_DRAG_MAX_SPEED, Math.max(3, Math.round(CAT_DRAG_MAX_SPEED * up)));
+    } else if (y > listRect.bottom - CAT_DRAG_EDGE) {
+      var dn = (y - (listRect.bottom - CAT_DRAG_EDGE)) / CAT_DRAG_EDGE;
+      speed = Math.min(CAT_DRAG_MAX_SPEED, Math.max(3, Math.round(CAT_DRAG_MAX_SPEED * dn)));
+    }
+    if (speed) {
+      var maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+      list.scrollTop = Math.max(0, Math.min(maxScroll, list.scrollTop + speed));
+    }
+    var dragH = d.heights[d.from];
+    var dy = (y - d.startY) + (list.scrollTop - d.startScroll);
+    var minDy = -d.tops[d.from];
+    var maxDy = d.totalH - dragH - d.tops[d.from];
+    if (dy < minDy) dy = minDy;
+    if (dy > maxDy) dy = maxDy;
+    var center = d.tops[d.from] + dy + dragH / 2;
+    /* 손 놓을 자리: 다른 행들을 차례대로 채웠을 때 잡힌 행의 중심과 가장 가까운 칸 */
+    var bestK = d.from, bestDist = Infinity;
+    for (var k = 0; k < d.n; k++) {
+      var order = catDragOrder(d.others, d.from, k);
+      var cum = 0, slotCenter = 0;
+      for (var q = 0; q < order.length; q++) {
+        if (order[q] === d.from) slotCenter = cum + dragH / 2;
+        cum += d.heights[order[q]];
+      }
+      var dist = Math.abs(center - slotCenter);
+      if (dist < bestDist) { bestDist = dist; bestK = k; }
+    }
+    d.target = bestK;
+    var finalOrder = catDragOrder(d.others, d.from, bestK);
+    var pos = 0;
+    for (var i = 0; i < finalOrder.length; i++) {
+      var idx = finalOrder[i];
+      if (idx === d.from) { pos += dragH; continue; }
+      d.rows[idx].style.transform = 'translateY(' + (pos - d.tops[idx]) + 'px)';
+      pos += d.heights[idx];
+    }
+    d.rows[d.from].style.transform = 'translateY(' + dy + 'px)';
+  }
+  function catDragTick(){
+    if (!catDrag) return;
+    catDragUpdate();
+    catDragRaf = window.requestAnimationFrame(catDragTick);
+  }
+  function onCatGripMove(ev){
+    if (!catDrag || ev.pointerId !== catDrag.pointerId) return;
+    catDrag.lastY = ev.clientY;
+    if (ev.cancelable) ev.preventDefault();
+  }
+  function onCatGripUp(ev){
+    if (!catDrag || (ev && ev.pointerId !== undefined && ev.pointerId !== catDrag.pointerId)) return;
+    finishCatDrag(true);
+  }
+  function onCatGripLost(ev){
+    if (!catDrag || (ev && ev.pointerId !== undefined && ev.pointerId !== catDrag.pointerId)) return;
+    finishCatDrag(true);
+  }
+  function onCatGripDown(ev){
+    if (catDrag) return;
+    if (ev.isPrimary === false) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    var grip = ev.target && ev.target.closest ? ev.target.closest('.cat-grip') : null;
+    if (!grip || !els.catManageList.contains(grip)) return;
+    var row = grip.closest('.cat-mrow');
+    if (!row) return;
+    var rows = Array.prototype.slice.call(els.catManageList.querySelectorAll('.cat-mrow'));
+    var from = rows.indexOf(row);
+    if (from === -1) return;
+    if (ev.cancelable) ev.preventDefault();
+    var list = els.catManageList;
+    var listRect = list.getBoundingClientRect();
+    var tops = [], heights = [], totalH = 0;
+    rows.forEach(function(r){
+      var rc = r.getBoundingClientRect();
+      tops.push(rc.top - listRect.top + list.scrollTop);
+      heights.push(rc.height);
+      totalH += rc.height;
+    });
+    var others = [];
+    for (var i = 0; i < rows.length; i++) if (i !== from) others.push(i);
+    catDrag = {
+      grip: grip, rows: rows, from: from, target: from, n: rows.length, others: others,
+      tops: tops, heights: heights, totalH: totalH,
+      startY: ev.clientY, lastY: ev.clientY, startScroll: list.scrollTop, pointerId: ev.pointerId
+    };
+    rows.forEach(function(r, j){
+      if (j === from) r.classList.add('dragging');
+      else r.classList.add('drag-shift');
+    });
+    try { grip.setPointerCapture(ev.pointerId); } catch (err) {}
+    grip.addEventListener('pointermove', onCatGripMove, { passive: false });
+    grip.addEventListener('pointerup', onCatGripUp);
+    grip.addEventListener('pointercancel', onCatGripUp);
+    grip.addEventListener('lostpointercapture', onCatGripLost);
+    catDragUpdate();
+    catDragRaf = window.requestAnimationFrame(catDragTick);
+  }
+  function finishCatDrag(commit){
+    var d = catDrag;
+    if (!d) return;
+    catDrag = null;
+    if (catDragRaf) { window.cancelAnimationFrame(catDragRaf); catDragRaf = 0; }
+    try {
+      if (d.grip.hasPointerCapture && d.grip.hasPointerCapture(d.pointerId)) d.grip.releasePointerCapture(d.pointerId);
+    } catch (err) {}
+    d.grip.removeEventListener('pointermove', onCatGripMove, { passive: false });
+    d.grip.removeEventListener('pointerup', onCatGripUp);
+    d.grip.removeEventListener('pointercancel', onCatGripUp);
+    d.grip.removeEventListener('lostpointercapture', onCatGripLost);
+    d.rows.forEach(function(r){ r.classList.remove('dragging', 'drag-shift'); r.style.transform = ''; });
+    if (!commit || d.target === d.from) return;
+    var names = d.rows.map(function(r){ return r.getAttribute('data-cat'); });
+    var dragName = names.splice(d.from, 1)[0];
+    names.splice(d.target, 0, dragName);
+    /* 그사이 목록이 바뀌지 않았는지 확인(같은 이름 구성일 때만 저장) */
+    var valid = names.length === CATEGORIES.length;
+    if (valid) {
+      for (var i = 0; i < names.length; i++) if (CATEGORIES.indexOf(names[i]) === -1) { valid = false; break; }
+    }
+    if (!valid) return;
+    var prev = CATEGORIES.slice();
+    var keepScroll = els.catManageList.scrollTop;
+    CATEGORIES = names;
+    if (!saveCategories()) {
+      CATEGORIES = prev;
+      renderCatManageList();
+      els.catManageList.scrollTop = keepScroll;
+      return;
+    }
+    renderCatManageList();
+    els.catManageList.scrollTop = keepScroll;
+    if (!els.ledgerOverlay.hidden) renderCatGrid();
+    if (!els.recurringOverlay.hidden) renderRbCatGrid();
+    renderLedger();
+    toast('순서를 바꿨어요');
+  }
   function openCatSheet(){
     els.catNewInput.value = '';
     hideCatMsg();
     renderCatManageList();
+    els.catManageList.scrollTop = 0;
     els.catOverlay.hidden = false;
     syncOverlays();
   }
   function closeCatSheet(){
+    if (catDrag) finishCatDrag(false);
     els.catOverlay.hidden = true;
     els.catNewInput.value = '';
     hideCatMsg();
@@ -4795,6 +5011,7 @@ body.gated .app{display:none}
     addCategoryFromInput();
   });
   els.catNewInput.addEventListener('input', hideCatMsg);
+  els.catManageList.addEventListener('pointerdown', onCatGripDown);
 
   /* 삭제 확인 */
   els.confirmCancel.addEventListener('click', closeConfirm);
