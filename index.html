@@ -347,6 +347,15 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 /* ---------- 가계부 ---------- */
 .ledger-top{display:flex;flex-direction:column;gap:10px}
 .ledger-top .cal-head{margin-bottom:0}
+.lg-add-row{display:flex;gap:8px;min-width:0}
+.lg-add-row .btn{min-width:0;height:44px;padding:0 10px}
+.lg-add-row .btn.lg-add-main{flex:7 1 0;font-weight:700}
+.lg-add-row .btn.lg-add-rb{flex:3 1 0;padding:0 4px;gap:3px;font-size:13px;font-weight:700;letter-spacing:-.03em;background:var(--fill)}
+.lg-add-row .btn.lg-add-rb .glyph{width:15px;height:15px;margin-left:-3px}
+@media (max-width:380px){
+  .lg-add-row .btn.lg-add-rb{font-size:12.5px}
+  .lg-add-row .btn.lg-add-rb .glyph{width:14px;height:14px}
+}
 @media (max-width:380px){
   .ledger-top{padding-left:10px;padding-right:10px}
 }
@@ -841,9 +850,14 @@ body.gated .app{display:none}
           <p class="range-msg" id="lgRangeMsg" role="status" hidden></p>
           <button type="button" class="btn primary block lg-apply-btn" id="lgRangeApplyBtn">조회</button>
         </div>
-        <button type="button" class="btn primary block" id="lgAddBtn">
-          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>내역 추가
-        </button>
+        <div class="lg-add-row">
+          <button type="button" class="btn primary lg-add-main" id="lgAddBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>내역 추가
+          </button>
+          <button type="button" class="btn lg-add-rb" id="rbAddBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>자동이체
+          </button>
+        </div>
       </div>
 
       <div class="card sum-card" id="sumCard" aria-label="이 달 합계">
@@ -876,9 +890,6 @@ body.gated .app{display:none}
           <span class="detail-arrow" id="rbArrow" aria-hidden="true">▾</span>
         </button>
         <div class="rb-body" id="rbBody" hidden>
-          <button type="button" class="btn primary block" id="rbAddBtn">
-            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>자동이체 추가
-          </button>
           <div class="rb-list" id="rbList" role="group" aria-label="자동이체 목록"></div>
         </div>
       </div>
@@ -2328,7 +2339,7 @@ body.gated .app{display:none}
     if (!RULES.length) {
       var em = document.createElement('div');
       em.className = 'rb-empty';
-      em.textContent = '등록된 자동이체가 없어요. 위에서 추가해 보세요.';
+      em.textContent = '등록된 자동이체가 없어요.';
       els.rbList.appendChild(em);
       return;
     }
