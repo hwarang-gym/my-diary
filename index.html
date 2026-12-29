@@ -14,6 +14,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="다이어리">
+<script>
+/* 크롬의 "홈 화면에 설치" 제안을 붙잡아 두었다가 앱 안의 설치 버튼에서 직접 띄운다 */
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  window.__diaryInstallPrompt = e;
+  try { window.dispatchEvent(new Event('diary-install-available')); } catch (err) {}
+});
+</script>
 <style>
 :root{
   --ground:#F6F7F9;
@@ -422,6 +430,12 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 .catpick:active{transform:scale(.96)}
 .catpick[aria-pressed="true"]{background:var(--key);color:var(--on-key)}
 .catpick.temp{box-shadow:inset 0 0 0 1.5px var(--quiet)}
+.cat-add-pick{padding:4px 12px;font-size:17px;font-weight:800}
+.cat-add-inline{flex:1 1 100%;display:flex;align-items:center;gap:6px;min-width:0}
+.cat-grid .cat-add-inline input[type="text"]{flex:1 1 auto;min-width:0;width:auto;height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:600}
+.cat-pick-add-btn{flex:0 0 auto;height:44px;padding:0 14px;font-size:14.5px}
+.cat-pick-cancel-btn{flex:0 0 auto;height:44px;padding:0 12px;font-size:14.5px}
+.cat-pick-msg{flex:1 1 100%;margin-top:0}
 
 /* 카테고리 관리 시트 */
 .cat-add-row{display:flex;align-items:stretch;gap:8px}
@@ -578,6 +592,24 @@ body.gated .app{display:none}
 }
 .logout-btn:active{transform:scale(.96)}
 @media (hover:hover){ .logout-btn:hover{background:var(--fill)} }
+
+/* ---------- 홈 화면 설치 안내 ---------- */
+.install-banner{
+  position:relative;
+  display:flex; flex-direction:column; gap:10px;
+  padding:14px;
+  border-radius:var(--r-card);
+  background:var(--card);
+  box-shadow:0 1px 2px rgb(0 0 0 / .06);
+}
+.install-title{font-size:15.5px; font-weight:700; letter-spacing:-.01em; line-height:1.4; padding-right:44px}
+.install-desc{font-size:13.5px; color:var(--quiet); line-height:1.5; margin-top:-4px}
+.install-close{
+  position:absolute; top:6px; right:6px;
+  width:44px; height:44px;
+}
+.install-close .glyph{width:18px; height:18px}
+.install-btn{width:100%}
 </style>
 </head>
 <body class="gated">
@@ -619,6 +651,15 @@ body.gated .app{display:none}
       </button>
     </div>
   </header>
+
+  <div class="install-banner" id="installBanner" hidden role="region" aria-label="홈 화면에 다이어리 설치">
+    <button type="button" class="iconbtn install-close" id="installClose" aria-label="설치 안내 닫기">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p class="install-title">앱처럼 쓰기</p>
+    <p class="install-desc">홈 화면에 두면 앱처럼 바로 열려요.</p>
+    <button type="button" class="btn primary block install-btn" id="installBtn">홈 화면에 다이어리 설치</button>
+  </div>
 
   <main>
     <section id="calendarView" aria-label="달력">
@@ -1119,7 +1160,8 @@ body.gated .app{display:none}
     ledgerEditId: null,
     ledgerEntryId: '',
     ledgerType: 'minus',
-    ledgerCategory: ''
+    ledgerCategory: '',
+    catAddOpen: false
   };
   var allEntries = [];
   var allLedger = [];
@@ -2257,6 +2299,70 @@ body.gated .app{display:none}
       b.setAttribute('aria-pressed', String(b.dataset.cat === state.ledgerCategory));
     }
   }
+  /* 내역 시트의 카테고리 그리드 맨 끝 「＋」: 그 자리에서 이름을 입력해 추가하고 바로 선택한다 */
+  function addCategoryFromPick(){
+    var input = document.getElementById('catPickInput');
+    var msgEl = document.getElementById('catPickMsg');
+    if (!input) return false;
+    function fail(m){ if (msgEl) { msgEl.textContent = m; msgEl.hidden = false; } return false; }
+    var name = input.value.trim();
+    if (!name) return fail('카테고리 이름을 입력해 주세요.');
+    if (name.length > CATEGORY_MAX) return fail('카테고리 이름은 ' + CATEGORY_MAX + '자까지 쓸 수 있어요.');
+    if (CATEGORIES.indexOf(name) !== -1) return fail('이미 있는 카테고리예요.');
+    CATEGORIES.push(name);
+    if (!saveCategories()) { CATEGORIES.pop(); return false; }
+    state.catAddOpen = false;
+    state.ledgerCategory = name;
+    renderCatGrid();
+    renderLedger();
+    updateCategoryPick();
+    updateLedgerSave();
+    toast('카테고리를 추가했어요');
+    try { els.lgAmount.focus(); } catch (err) {}
+    return true;
+  }
+  function appendCatPickAdder(){
+    var row = document.createElement('div');
+    row.className = 'cat-add-inline';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'catPickInput';
+    input.maxLength = CATEGORY_MAX;
+    input.placeholder = '새 카테고리 이름 (최대 ' + CATEGORY_MAX + '자)';
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'done';
+    input.setAttribute('aria-label', '새 카테고리 이름');
+    input.addEventListener('input', function(){
+      var m = document.getElementById('catPickMsg');
+      if (m) { m.textContent = ''; m.hidden = true; }
+    });
+    input.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter') { ev.preventDefault(); addCategoryFromPick(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); state.catAddOpen = false; renderCatGrid(); }
+    });
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn primary cat-pick-add-btn';
+    addBtn.id = 'catPickAddBtn';
+    addBtn.textContent = '추가';
+    addBtn.addEventListener('click', function(){ addCategoryFromPick(); });
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn cat-pick-cancel-btn';
+    cancelBtn.id = 'catPickCancelBtn';
+    cancelBtn.textContent = '취소';
+    cancelBtn.addEventListener('click', function(){ state.catAddOpen = false; renderCatGrid(); });
+    row.appendChild(input);
+    row.appendChild(addBtn);
+    row.appendChild(cancelBtn);
+    els.catGrid.appendChild(row);
+    var msg = document.createElement('p');
+    msg.className = 'cat-msg cat-pick-msg';
+    msg.id = 'catPickMsg';
+    msg.setAttribute('role', 'alert');
+    msg.hidden = true;
+    els.catGrid.appendChild(msg);
+  }
   function renderCatGrid(){
     els.catGrid.innerHTML = '';
     var names = CATEGORIES.slice();
@@ -2264,9 +2370,8 @@ body.gated .app{display:none}
     if (!names.length) {
       var em = document.createElement('div');
       em.className = 'cat-none';
-      em.textContent = '등록된 카테고리가 없어요. 가계부 화면의 ‘관리’에서 추가해 주세요.';
+      em.textContent = '등록된 카테고리가 없어요. ＋를 눌러 추가해 주세요.';
       els.catGrid.appendChild(em);
-      return;
     }
     names.forEach(function(name){
       var temp = CATEGORIES.indexOf(name) === -1;
@@ -2284,6 +2389,22 @@ body.gated .app{display:none}
       });
       els.catGrid.appendChild(b);
     });
+    if (state.catAddOpen) {
+      appendCatPickAdder();
+      return;
+    }
+    var plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'catpick cat-add-pick';
+    plus.id = 'catAddPickBtn';
+    plus.setAttribute('aria-label', '카테고리 추가');
+    plus.textContent = '＋';
+    plus.addEventListener('click', function(){
+      state.catAddOpen = true;
+      renderCatGrid();
+      try { var inp = document.getElementById('catPickInput'); if (inp) inp.focus(); } catch (err) {}
+    });
+    els.catGrid.appendChild(plus);
   }
   function updateLedgerSave(){
     els.ledgerSave.disabled = !(isValidISO(els.lgDate.value) && !!state.ledgerCategory && parseAmountDigits(els.lgAmount.value) > 0);
@@ -2299,6 +2420,7 @@ body.gated .app{display:none}
     updateTypeButtons();
     var cat = entry ? entry.category : '';
     state.ledgerCategory = (typeof cat === 'string' && cat.trim()) ? cat : '';
+    state.catAddOpen = false;
     renderCatGrid();
     els.lgAmount.value = (entry && entry.amount > 0) ? fmtNum(entry.amount) : '';
     els.lgMemo.value = entry ? (entry.memo || '') : (opts.memo || '');
@@ -2314,6 +2436,7 @@ body.gated .app{display:none}
     els.ledgerOverlay.hidden = true;
     state.ledgerEditId = null;
     state.ledgerEntryId = '';
+    state.catAddOpen = false;
     syncOverlays();
   }
 
@@ -3980,6 +4103,73 @@ if (logoutBtn) {
     logoutBtn.disabled = false;
   });
 }
+</script>
+
+<!-- 서비스 워커 등록 · 홈 화면 설치 안내 -->
+<script>
+(function(){
+  /* 서비스 워커: 실패해도 앱 동작에는 영향 없음 */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+
+  var banner = document.getElementById('installBanner');
+  var installBtn = document.getElementById('installBtn');
+  var closeBtn = document.getElementById('installClose');
+  if (!banner) return;
+
+  var DISMISS_KEY = 'diary_install_dismissed';
+  function isDismissed(){ try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch (e) { return false; } }
+  function setDismissed(){ try { localStorage.setItem(DISMISS_KEY, '1'); } catch (e) {} }
+  function isStandalone(){
+    try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+    try { if (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) return true; } catch (e) {}
+    return window.navigator.standalone === true;
+  }
+  function hideBanner(){ banner.hidden = true; }
+  function maybeShow(){
+    if (!window.__diaryInstallPrompt) { hideBanner(); return; }
+    if (isStandalone() || isDismissed()) { hideBanner(); return; }
+    if (document.body.classList.contains('gated')) { hideBanner(); return; }
+    banner.hidden = false;
+  }
+
+  window.addEventListener('diary-install-available', maybeShow);
+  window.addEventListener('beforeinstallprompt', maybeShow);
+  window.addEventListener('appinstalled', function(){
+    window.__diaryInstallPrompt = null;
+    setDismissed();
+    hideBanner();
+  });
+  /* 로그인 게이트가 걷히면(body.gated 제거) 설치 안내를 보여 준다 */
+  try { new MutationObserver(maybeShow).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+
+  if (installBtn) {
+    installBtn.addEventListener('click', function(){
+      var p = window.__diaryInstallPrompt;
+      if (!p || installBtn.disabled) return;
+      installBtn.disabled = true;
+      window.__diaryInstallPrompt = null;
+      var choice = null;
+      try { p.prompt(); } catch (e) {}
+      try { choice = p.userChoice; } catch (e) { choice = null; }
+      Promise.resolve(choice).catch(function(){ return null; }).then(function(res){
+        if (res && res.outcome === 'accepted') setDismissed();
+        hideBanner();
+        installBtn.disabled = false;
+      });
+    });
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function(){
+      setDismissed();
+      hideBanner();
+    });
+  }
+  maybeShow();
+})();
 </script>
 </body>
 </html>
