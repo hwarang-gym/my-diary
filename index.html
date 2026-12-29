@@ -487,6 +487,14 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
 .rb-empty{text-align:center;color:var(--quiet);font-size:15px;line-height:1.5;padding:14px 0 6px}
 .rb-row{grid-template-columns:1fr 1.45fr}
 .rb-hint{margin:-4px 0 0}
+#rbMonthlyFields,#rbWeeklyFields{display:flex;flex-direction:column;gap:12px}
+#rbMonthlyFields .rb-hint,#rbWeeklyFields .rb-hint{margin:-4px 0 0}
+.rb-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 -4px}
+.btn.wd-btn{height:46px;min-width:0;padding:0;border-radius:12px;background:var(--fill);color:var(--text);font-size:15px;font-weight:700;letter-spacing:-.02em}
+.btn.wd-btn[data-wd="0"]{color:var(--sun)}
+.btn.wd-btn[data-wd="6"]{color:var(--sat)}
+.btn.wd-btn[aria-pressed="true"]{background:var(--key);color:var(--on-key)}
+.rb-wd-note{color:var(--minus);margin:-4px 0 0}
 .opt{font-weight:600;color:var(--faint)}
 
 /* 가계부 입력 시트 */
@@ -971,12 +979,35 @@ body.gated .app{display:none}
         <button type="button" class="btn type-btn rb-type-btn" data-rbtype="minus" aria-pressed="true">- 지출</button>
         <button type="button" class="btn type-btn rb-type-btn" data-rbtype="plus" aria-pressed="false">+ 수입</button>
       </div>
-      <label class="field"><span class="cap">항목명</span><input type="text" id="rbName" maxlength="20" placeholder="예: 월세 (최대 20자)" autocomplete="off"></label>
-      <div class="form-row rb-row">
-        <label class="field"><span class="cap">매월 며칠</span><input type="number" id="rbDay" min="1" max="31" step="1" inputmode="numeric" placeholder="1~31"></label>
-        <label class="field"><span class="cap">시작 월</span><input type="month" id="rbStartMonth"></label>
+      <div class="type-toggle" role="group" aria-label="반복 주기">
+        <button type="button" class="btn type-btn rb-freq-btn" data-rbfreq="monthly" aria-pressed="true">매월</button>
+        <button type="button" class="btn type-btn rb-freq-btn" data-rbfreq="weekly" aria-pressed="false">매주</button>
       </div>
-      <p class="linknote rb-hint">28·29·30일까지 없는 달은 그달 말일로 맞춰 기록해요</p>
+      <label class="field"><span class="cap">항목명</span><input type="text" id="rbName" maxlength="20" placeholder="예: 월세 (최대 20자)" autocomplete="off"></label>
+      <div id="rbMonthlyFields">
+        <div class="form-row rb-row">
+          <label class="field"><span class="cap">매월 며칠</span><input type="number" id="rbDay" min="1" max="31" step="1" inputmode="numeric" placeholder="1~31"></label>
+          <label class="field"><span class="cap">시작 월</span><input type="month" id="rbStartMonth"></label>
+        </div>
+        <p class="linknote rb-hint">28·29·30일까지 없는 달은 그달 말일로 맞춰 기록해요</p>
+      </div>
+      <div id="rbWeeklyFields" hidden>
+        <div class="field">
+          <span class="cap" id="rbWeekdaysCap">요일 (여러 개 선택 가능)</span>
+          <div class="rb-weekdays" id="rbWeekdays" role="group" aria-labelledby="rbWeekdaysCap">
+            <button type="button" class="btn wd-btn" data-wd="1" aria-pressed="false">월</button>
+            <button type="button" class="btn wd-btn" data-wd="2" aria-pressed="false">화</button>
+            <button type="button" class="btn wd-btn" data-wd="3" aria-pressed="false">수</button>
+            <button type="button" class="btn wd-btn" data-wd="4" aria-pressed="false">목</button>
+            <button type="button" class="btn wd-btn" data-wd="5" aria-pressed="false">금</button>
+            <button type="button" class="btn wd-btn" data-wd="6" aria-pressed="false">토</button>
+            <button type="button" class="btn wd-btn" data-wd="0" aria-pressed="false">일</button>
+          </div>
+          <p class="linknote rb-wd-note" id="rbWdNote" role="alert" hidden>요일을 하나 이상 선택해 주세요</p>
+        </div>
+        <label class="field"><span class="cap">시작일</span><input type="date" id="rbStartDate"></label>
+        <p class="linknote rb-hint">시작일부터 오늘까지 해당 요일에 자동 기록해요</p>
+      </div>
       <div class="field">
         <span class="cap">카테고리</span>
         <div class="cat-grid" id="rbCatGrid" role="group" aria-label="자동이체 카테고리"></div>
@@ -1291,7 +1322,9 @@ body.gated .app{display:none}
     rbOpen: false,
     rbEditId: null,
     rbType: 'minus',
-    rbCategory: ''
+    rbCategory: '',
+    rbFreq: 'monthly',
+    rbWeekdays: []
   };
   var allEntries = [];
   var allLedger = [];
@@ -1386,6 +1419,39 @@ body.gated .app{display:none}
   function recurringDueIso(rule, y, m){
     return y + '-' + pad2(m + 1) + '-' + pad2(clampRecurringDay(rule.day, y, m));
   }
+  /* 매주 규칙 도우미: 요일 0=일 ... 6=토, 정렬·표시는 월요일 시작(1,2,3,4,5,6,0) */
+  var WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  var WD_SHORT = ['일', '월', '화', '수', '목', '금', '토'];
+  function sortWeekdays(arr){
+    return arr.slice().sort(function(a, b){ return WD_ORDER.indexOf(a) - WD_ORDER.indexOf(b); });
+  }
+  function normalizeWeekdays(arr){
+    var out = [];
+    if (Object.prototype.toString.call(arr) !== '[object Array]') return out;
+    for (var i = 0; i < arr.length; i++) {
+      var n = Number(arr[i]);
+      if (!isFinite(n) || Math.floor(n) !== n || n < 0 || n > 6) continue;
+      if (out.indexOf(n) === -1) out.push(n);
+    }
+    return sortWeekdays(out);
+  }
+  function weeklyLabel(rule){
+    var wds = sortWeekdays(rule.weekdays || []);
+    if (!wds.length) return '매주';
+    if (wds.length === 1) return '매주 ' + WEEKDAYS[wds[0]];
+    return '매주 ' + wds.map(function(w){ return WD_SHORT[w]; }).join('·');
+  }
+  /* 표시 중인 달(y, m 0-based)에 매주 규칙이 돌아가는 날짜 수(오늘·시작일과 무관하게 그 달 전체) */
+  function weeklyCountInMonth(rule, y, m){
+    var wds = rule.weekdays || [];
+    if (!wds.length) return 0;
+    var count = 0;
+    var dim = daysInMonth(y, m);
+    for (var day = 1; day <= dim; day++) {
+      if (wds.indexOf(new Date(y, m, day).getDay()) !== -1) count++;
+    }
+    return count;
+  }
   function loadRecurring(){
     var out = [];
     try {
@@ -1399,22 +1465,34 @@ body.gated .app{display:none}
             if (!o || typeof o !== 'object') continue;
             var id = (typeof o.id === 'string' && o.id) ? o.id : '';
             var name = (typeof o.name === 'string') ? o.name.trim() : '';
-            var day = Number(o.day);
+            var freq = (o.freq === 'weekly') ? 'weekly' : 'monthly';
             var type = (o.type === 'plus' || o.type === 'minus') ? o.type : '';
             var category = (typeof o.category === 'string') ? o.category.trim() : '';
             var amount = Number(o.amount);
-            var startMonth = validMonthStr(o.startMonth) ? o.startMonth : '';
-            if (!id || !name || !type || !category || !startMonth) continue;
-            if (!isFinite(day) || Math.floor(day) !== day || day < 1 || day > 31) continue;
+            if (!id || !name || !type || !category) continue;
             if (!isFinite(amount) || amount <= 0 || Math.floor(amount) !== amount) continue;
-            out.push({
-              id: id, name: name, day: day, type: type, category: category, amount: amount,
+            var base = {
+              id: id, name: name, freq: freq, type: type, category: category, amount: amount,
               detail: (typeof o.detail === 'string') ? o.detail : '',
               active: o.active !== false,
-              startMonth: startMonth,
               createdAt: (typeof o.createdAt === 'string') ? o.createdAt : '',
               updatedAt: (typeof o.updatedAt === 'string') ? o.updatedAt : ''
-            });
+            };
+            if (freq === 'weekly') {
+              var wds = normalizeWeekdays(o.weekdays);
+              if (!wds.length || !isValidISO(o.startDate)) continue;
+              base.weekdays = wds;
+              base.startDate = o.startDate;
+              out.push(base);
+            } else {
+              var day = Number(o.day);
+              var startMonth = validMonthStr(o.startMonth) ? o.startMonth : '';
+              if (!startMonth) continue;
+              if (!isFinite(day) || Math.floor(day) !== day || day < 1 || day > 31) continue;
+              base.day = day;
+              base.startMonth = startMonth;
+              out.push(base);
+            }
           }
         }
       }
@@ -1473,13 +1551,26 @@ body.gated .app{display:none}
   function recurringDueMap(y, m){
     var ym = y + '-' + pad2(m + 1);
     var map = {};
+    var dim = daysInMonth(y, m);
     for (var i = 0; i < RULES.length; i++) {
       var rule = RULES[i];
       if (!rule.active) continue;
-      if (rule.startMonth > ym) continue;
-      var iso = recurringDueIso(rule, y, m);
-      if (!map[iso]) map[iso] = [];
-      map[iso].push(rule);
+      if (rule.freq === 'weekly') {
+        var wds = rule.weekdays || [];
+        if (!wds.length || !rule.startDate) continue;
+        for (var day = 1; day <= dim; day++) {
+          var wIso = ym + '-' + pad2(day);
+          if (wIso < rule.startDate) continue;
+          if (wds.indexOf(new Date(y, m, day).getDay()) === -1) continue;
+          if (!map[wIso]) map[wIso] = [];
+          map[wIso].push(rule);
+        }
+      } else {
+        if (rule.startMonth > ym) continue;
+        var iso = recurringDueIso(rule, y, m);
+        if (!map[iso]) map[iso] = [];
+        map[iso].push(rule);
+      }
     }
     return map;
   }
@@ -1492,42 +1583,60 @@ body.gated .app{display:none}
   /* ---------- 자동이체 실행 ----------
      이번 달 보정 실행일이 오늘 이하인 활성 규칙을 가계부(ledger_entry_auto_*)와
      달력 메모(diary_entry_auto_*)에 한 번씩 기록한다. 키가 이미 있으면 건너뛰어 중복 0건. */
+  function createAutoRecords(rule, dueIso, suffix, stamp){
+    var made = false;
+    var autoId = 'auto_' + rule.id + '_' + suffix;
+    var ledgerKey = LPREFIX + autoId;
+    var memoKey = PREFIX + autoId;
+    try {
+      if (localStorage.getItem(ledgerKey) === null && SKIPPED.indexOf(ledgerKey) === -1) {
+        var rec = {
+          id: autoId, date: dueIso, type: rule.type, category: rule.category,
+          amount: rule.amount, memo: recurringMemo(rule), autoRuleId: rule.id,
+          createdAt: stamp, updatedAt: stamp
+        };
+        storeSet(ledgerKey, JSON.stringify(rec));
+        made = true;
+      }
+    } catch (err) {}
+    try {
+      if (localStorage.getItem(memoKey) === null && SKIPPED.indexOf(memoKey) === -1) {
+        loadEntries();
+        var memoText = numberPrefix(nextNumberForDate(dueIso)) + rule.name + ' ' + amountText(rule.type, rule.amount);
+        var entry = { id: autoId, date: dueIso, time: '', text: memoText, createdAt: stamp, updatedAt: stamp };
+        storeSet(memoKey, JSON.stringify(entry));
+      }
+    } catch (err) {}
+    return made;
+  }
   function runRecurring(){
     var now = new Date();
     var y = now.getFullYear(), m = now.getMonth();
     var ym = y + '-' + pad2(m + 1);
     var ymCompact = y + pad2(m + 1);
     var todayIso = isoOf(now);
+    var dim = daysInMonth(y, m);
     var created = 0;
+    var stamp = new Date().toISOString();
     for (var i = 0; i < RULES.length; i++) {
       var rule = RULES[i];
       if (!rule.active) continue;
+      if (rule.freq === 'weekly') {
+        var wds = rule.weekdays || [];
+        if (!wds.length || !rule.startDate) continue;
+        /* 이번 달 안에서 시작일 이후·오늘 이하인 해당 요일에만 기록한다 */
+        for (var day = 1; day <= dim; day++) {
+          var dueIsoW = ym + '-' + pad2(day);
+          if (dueIsoW < rule.startDate || dueIsoW > todayIso) continue;
+          if (wds.indexOf(new Date(y, m, day).getDay()) === -1) continue;
+          if (createAutoRecords(rule, dueIsoW, ymCompact + pad2(day), stamp)) created++;
+        }
+        continue;
+      }
       if (rule.startMonth > ym) continue;
       var dueIso = recurringDueIso(rule, y, m);
       if (dueIso > todayIso) continue;
-      var autoId = 'auto_' + rule.id + '_' + ymCompact;
-      var ledgerKey = LPREFIX + autoId;
-      var memoKey = PREFIX + autoId;
-      var stamp = new Date().toISOString();
-      try {
-        if (localStorage.getItem(ledgerKey) === null && SKIPPED.indexOf(ledgerKey) === -1) {
-          var rec = {
-            id: autoId, date: dueIso, type: rule.type, category: rule.category,
-            amount: rule.amount, memo: recurringMemo(rule), autoRuleId: rule.id,
-            createdAt: stamp, updatedAt: stamp
-          };
-          storeSet(ledgerKey, JSON.stringify(rec));
-          created++;
-        }
-      } catch (err) {}
-      try {
-        if (localStorage.getItem(memoKey) === null && SKIPPED.indexOf(memoKey) === -1) {
-          loadEntries();
-          var memoText = numberPrefix(nextNumberForDate(dueIso)) + rule.name + ' ' + amountText(rule.type, rule.amount);
-          var entry = { id: autoId, date: dueIso, time: '', text: memoText, createdAt: stamp, updatedAt: stamp };
-          storeSet(memoKey, JSON.stringify(entry));
-        }
-      } catch (err) {}
+      if (createAutoRecords(rule, dueIso, ymCompact, stamp)) created++;
     }
     if (created > 0) {
       loadLedger();
@@ -1843,9 +1952,16 @@ body.gated .app{display:none}
     recurringClose: $('recurringClose'),
     recurringForm: $('recurringForm'),
     rbTypeBtns: Array.prototype.slice.call(document.querySelectorAll('.rb-type-btn')),
+    rbFreqBtns: Array.prototype.slice.call(document.querySelectorAll('.rb-freq-btn')),
     rbName: $('rbName'),
+    rbMonthlyFields: $('rbMonthlyFields'),
+    rbWeeklyFields: $('rbWeeklyFields'),
+    rbWeekdays: $('rbWeekdays'),
+    rbWdNote: $('rbWdNote'),
+    wdBtns: Array.prototype.slice.call(document.querySelectorAll('.wd-btn')),
     rbDay: $('rbDay'),
     rbStartMonth: $('rbStartMonth'),
+    rbStartDate: $('rbStartDate'),
     rbCatGrid: $('rbCatGrid'),
     rbAmount: $('rbAmount'),
     rbDetail: $('rbDetail'),
@@ -2176,10 +2292,13 @@ body.gated .app{display:none}
   function recurringSummaryText(){
     if (!RULES.length) return '자동이체 등록 0건';
     var active = 0, paused = 0, plus = 0, minus = 0;
+    var sy = state.ledgerYear, sm = state.ledgerMonth;
     RULES.forEach(function(r){
       if (r.active) {
         active++;
-        if (r.type === 'plus') plus += r.amount; else minus += r.amount;
+        /* 매주 규칙은 가계부에 표시 중인 달의 실제 해당 요일 횟수로 월 예상 합계를 계산한다 */
+        var monthly = (r.freq === 'weekly') ? (r.amount * weeklyCountInMonth(r, sy, sm)) : r.amount;
+        if (r.type === 'plus') plus += monthly; else minus += monthly;
       } else {
         paused++;
       }
@@ -2232,7 +2351,8 @@ body.gated .app{display:none}
 
       var meta = document.createElement('div');
       meta.className = 'rb-meta';
-      meta.textContent = '매월 ' + rule.day + '일 · ' + rule.category + (rule.detail ? ' · ' + rule.detail : '');
+      var whenText = (rule.freq === 'weekly') ? weeklyLabel(rule) : ('매월 ' + rule.day + '일');
+      meta.textContent = whenText + ' · ' + rule.category + (rule.detail ? ' · ' + rule.detail : '');
       item.appendChild(meta);
 
       if (!rule.active) {
@@ -2311,6 +2431,19 @@ body.gated .app{display:none}
       b.setAttribute('aria-pressed', String(b.dataset.rbtype === state.rbType));
     });
   }
+  function updateRbFreqUI(){
+    els.rbFreqBtns.forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.rbfreq === state.rbFreq));
+    });
+    var weekly = state.rbFreq === 'weekly';
+    els.rbMonthlyFields.hidden = weekly;
+    els.rbWeeklyFields.hidden = !weekly;
+    els.wdBtns.forEach(function(b){
+      var wd = parseInt(b.dataset.wd, 10);
+      b.setAttribute('aria-pressed', String(state.rbWeekdays.indexOf(wd) !== -1));
+    });
+    els.rbWdNote.hidden = !(weekly && state.rbWeekdays.length === 0);
+  }
   function renderRbCatGrid(){
     els.rbCatGrid.innerHTML = '';
     var names = CATEGORIES.slice();
@@ -2348,15 +2481,24 @@ body.gated .app{display:none}
   }
   function recurringFormValues(){
     var name = els.rbName.value.trim();
+    var amount = parseAmountDigits(els.rbAmount.value);
+    var freq = state.rbFreq === 'weekly' ? 'weekly' : 'monthly';
+    var baseValid = !!name && name.length <= RECURRING_NAME_MAX && !!state.rbCategory && amount > 0;
+    if (freq === 'weekly') {
+      var weekdays = normalizeWeekdays(state.rbWeekdays);
+      var startDate = els.rbStartDate.value || '';
+      return {
+        freq: 'weekly', name: name, amount: amount, weekdays: weekdays, startDate: startDate,
+        valid: baseValid && weekdays.length > 0 && isValidISO(startDate)
+      };
+    }
     var dayStr = (els.rbDay.value || '').trim();
     var day = parseInt(dayStr, 10);
-    var amount = parseAmountDigits(els.rbAmount.value);
     var startMonth = els.rbStartMonth.value || '';
     var validDay = /^\d{1,2}$/.test(dayStr) && day >= 1 && day <= 31;
     return {
-      name: name, day: day, validDay: validDay, amount: amount, startMonth: startMonth,
-      valid: !!name && name.length <= RECURRING_NAME_MAX && validDay && !!state.rbCategory &&
-        amount > 0 && validMonthStr(startMonth)
+      freq: 'monthly', name: name, day: day, validDay: validDay, amount: amount, startMonth: startMonth,
+      valid: baseValid && validDay && validMonthStr(startMonth)
     };
   }
   function updateRecurringSave(){
@@ -2382,15 +2524,20 @@ body.gated .app{display:none}
   function openRecurringSheet(rule){
     state.rbEditId = rule ? rule.id : null;
     els.recurringTitle.textContent = rule ? '자동이체 수정' : '자동이체 추가';
+    var weekly = !!rule && rule.freq === 'weekly';
+    state.rbFreq = weekly ? 'weekly' : 'monthly';
+    state.rbWeekdays = weekly ? sortWeekdays(rule.weekdays || []) : [];
     state.rbType = rule ? rule.type : 'minus';
     state.rbCategory = rule ? rule.category : '';
     els.rbName.value = rule ? rule.name : '';
-    els.rbDay.value = rule ? String(rule.day) : '';
-    els.rbStartMonth.value = rule ? rule.startMonth : monthStrOf(new Date());
+    els.rbDay.value = (rule && !weekly) ? String(rule.day) : '';
+    els.rbStartMonth.value = (rule && !weekly) ? rule.startMonth : monthStrOf(new Date());
+    els.rbStartDate.value = weekly ? rule.startDate : isoOf(new Date());
     els.rbAmount.value = (rule && rule.amount > 0) ? fmtNum(rule.amount) : '';
     els.rbDetail.value = rule ? (rule.detail || '') : '';
     hideRbMsg();
     updateRbTypeButtons();
+    updateRbFreqUI();
     renderRbCatGrid();
     updateRecurringSave();
     els.recurringOverlay.hidden = false;
@@ -2400,6 +2547,8 @@ body.gated .app{display:none}
     els.recurringOverlay.hidden = true;
     state.rbEditId = null;
     state.rbCategory = '';
+    state.rbFreq = 'monthly';
+    state.rbWeekdays = [];
     hideRbMsg();
     syncOverlays();
   }
@@ -2408,24 +2557,35 @@ body.gated .app{display:none}
     if (!v.valid) { updateRecurringSave(); return; }
     var stamp = new Date().toISOString();
     var wasEdit = !!state.rbEditId;
+    function applyFields(rule){
+      rule.name = v.name;
+      rule.freq = v.freq;
+      rule.type = state.rbType === 'plus' ? 'plus' : 'minus';
+      rule.category = state.rbCategory;
+      rule.amount = v.amount;
+      rule.detail = els.rbDetail.value.trim();
+      if (v.freq === 'weekly') {
+        rule.weekdays = v.weekdays.slice();
+        rule.startDate = v.startDate;
+        delete rule.day;
+        delete rule.startMonth;
+      } else {
+        rule.day = v.day;
+        rule.startMonth = v.startMonth;
+        delete rule.weekdays;
+        delete rule.startDate;
+      }
+    }
     if (wasEdit) {
       var old = findRule(state.rbEditId);
       if (!old) { closeRecurringSheet(); render(); return; }
-      old.name = v.name;
-      old.day = v.day;
-      old.type = state.rbType === 'plus' ? 'plus' : 'minus';
-      old.category = state.rbCategory;
-      old.amount = v.amount;
-      old.detail = els.rbDetail.value.trim();
-      old.startMonth = v.startMonth;
+      applyFields(old);
       old.updatedAt = stamp;
       if (!saveRecurring()) { loadRecurring(); return; }
     } else {
-      RULES.push({
-        id: genRuleId(), name: v.name, day: v.day, type: state.rbType === 'plus' ? 'plus' : 'minus',
-        category: state.rbCategory, amount: v.amount, detail: els.rbDetail.value.trim(),
-        active: true, startMonth: v.startMonth, createdAt: stamp, updatedAt: stamp
-      });
+      var fresh = { id: genRuleId(), active: true, createdAt: stamp, updatedAt: stamp };
+      applyFields(fresh);
+      RULES.push(fresh);
       if (!saveRecurring()) { RULES.pop(); return; }
     }
     closeRecurringSheet();
@@ -4469,10 +4629,34 @@ body.gated .app{display:none}
       updateRbTypeButtons();
     });
   });
+  els.rbFreqBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var next = b.dataset.rbfreq === 'weekly' ? 'weekly' : 'monthly';
+      if (state.rbFreq === next) return;
+      state.rbFreq = next;
+      if (next === 'weekly' && !isValidISO(els.rbStartDate.value)) els.rbStartDate.value = isoOf(new Date());
+      hideRbMsg();
+      updateRbFreqUI();
+      updateRecurringSave();
+    });
+  });
+  els.wdBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var wd = parseInt(b.dataset.wd, 10);
+      var idx = state.rbWeekdays.indexOf(wd);
+      if (idx === -1) state.rbWeekdays.push(wd); else state.rbWeekdays.splice(idx, 1);
+      state.rbWeekdays = sortWeekdays(state.rbWeekdays);
+      hideRbMsg();
+      updateRbFreqUI();
+      updateRecurringSave();
+    });
+  });
   els.rbName.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
   els.rbDay.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
   els.rbStartMonth.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
   els.rbStartMonth.addEventListener('change', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbStartDate.addEventListener('input', function(){ hideRbMsg(); updateRecurringSave(); });
+  els.rbStartDate.addEventListener('change', function(){ hideRbMsg(); updateRecurringSave(); });
   els.rbAmount.addEventListener('input', onRbAmountInput);
   els.rbDetail.addEventListener('input', hideRbMsg);
 
