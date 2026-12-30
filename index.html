@@ -701,6 +701,32 @@ body.gated .app{display:none}
 @media (hover:hover){ .gate-btn:not(:disabled):hover{box-shadow:0 2px 6px rgb(0 0 0 / .14)} }
 .gate-btn .g-logo{width:20px;height:20px;flex:0 0 auto}
 .gate-msg{margin-top:14px;min-height:21px;font-size:13.5px;line-height:1.5;color:var(--minus)}
+.gate-btn-sub{
+  margin-top:10px;
+  background:transparent;color:var(--quiet);border:1px solid var(--hair);
+  box-shadow:none;font-weight:600;
+}
+@media (hover:hover){ .gate-btn.gate-btn-sub:not(:disabled):hover{box-shadow:none;background:var(--fill)} }
+
+/* ---------- 그냥 사용하기 안내 · 기기 데이터 연동 선택 ---------- */
+#guestNoticeOverlay{z-index:1100}
+#linkChoiceOverlay{z-index:1200}
+#linkOverwriteOverlay{z-index:1300}
+.guest-notice-text{font-size:16px;font-weight:700;line-height:1.6;letter-spacing:-.01em;color:var(--minus);text-align:center;word-break:keep-all}
+.guest-notice-actions{margin-top:18px}
+.merge-dialog{position:relative;max-height:calc(100dvh - 40px);overflow-y:auto}
+.merge-dialog .dialog-title{padding:0 34px}
+.info-btn{position:absolute;top:6px;right:6px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--minus);transition:background .15s ease-out, color .15s ease-out, transform .12s ease-out}
+.info-btn:active{transform:scale(.94)}
+@media (hover:hover){ .info-btn:hover{background:var(--fill)} }
+.info-btn[aria-expanded="true"]{color:var(--minus)}
+.info-dot{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;line-height:1;padding-bottom:1px}
+.merge-info{margin:0 0 14px;padding:12px;border-radius:12px;background:var(--fill);text-align:left;display:flex;flex-direction:column;gap:10px}
+.merge-info p{font-size:13.5px;line-height:1.5;color:var(--quiet)}
+.merge-info b{display:block;font-size:13.5px;font-weight:800;color:var(--text);margin-bottom:2px}
+.merge-actions{display:flex;flex-direction:column;gap:8px}
+.merge-actions .btn{width:100%;font-size:13.5px}
+.btn.merge-overwrite{color:var(--minus)}
 
 /* ---------- 로그아웃 (상단 오른쪽, 작게) ---------- */
 .head{position:relative}
@@ -742,16 +768,58 @@ body.gated .app{display:none}
     <img class="gate-icon" src="assets/icon-192.png" width="88" height="88" alt="">
     <h1 class="gate-title" id="gateTitle">다이어리</h1>
     <p class="gate-desc">Google 계정으로 로그인하면 폰과 PC에서 일기와 가계부가 이어져요.</p>
-    <button type="button" class="gate-btn" id="googleLoginBtn" disabled>
+    <button type="button" class="gate-btn" id="googleLoginBtn">
       <svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
         <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
         <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
         <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
       </svg>
-      <span>Google로 로그인</span>
+      <span>구글연동하기</span>
     </button>
+    <button type="button" class="gate-btn gate-btn-sub" id="guestStartBtn">그냥 사용하기</button>
     <p class="gate-msg" id="loginMsg" role="alert"></p>
+  </div>
+</div>
+
+<!-- 그냥 사용하기 안내 -->
+<div class="overlay center" id="guestNoticeOverlay" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="guestNoticeText">
+    <p class="guest-notice-text" id="guestNoticeText">데이터는 기기에만 저장되며 기기를 변경하실때 연동되지 않습니다. 기기변경 하시기전 구글 연동하시길 바랍니다.</p>
+    <div class="guest-notice-actions">
+      <button type="button" class="btn primary block" id="guestNoticeClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 기기 데이터 연동 방법 선택 (그냥 사용하기 중 구글연동하기) -->
+<div class="overlay center" id="linkChoiceOverlay" hidden>
+  <div class="dialog merge-dialog" role="dialog" aria-modal="true" aria-labelledby="linkChoiceTitle">
+    <button type="button" class="info-btn" id="linkInfoBtn" aria-label="연동 방법 설명" aria-expanded="false" aria-controls="linkInfoBox"><span class="info-dot" aria-hidden="true">!</span></button>
+    <h2 class="dialog-title" id="linkChoiceTitle">어떻게 연동할까요?</h2>
+    <p class="dialog-sub" id="linkChoiceSub"></p>
+    <div class="merge-info" id="linkInfoBox" hidden>
+      <p><b>기기데이터 + 구글 합치기</b>기존 구글 데이터는 유지하고 기기에 새로 적은 내용을 같이 추가해요.</p>
+      <p><b>기존구글데이터로 연동하기(기존사용자)</b>기기 내용은 버리고 기존 구글 계정 데이터만 불러와요.</p>
+      <p><b>현재기기데이터로 연동하기</b>기존 구글 계정 데이터를 지우고 기기 데이터로 덮어써요.</p>
+    </div>
+    <div class="merge-actions">
+      <button type="button" class="btn primary block" id="linkChoiceMerge">기기데이터 + 구글 합치기</button>
+      <button type="button" class="btn block" id="linkChoiceGoogle">기존구글데이터로 연동하기(기존사용자)</button>
+      <button type="button" class="btn block merge-overwrite" id="linkChoiceDevice">현재기기데이터로 연동하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 기기데이터로 덮어쓰기 재확인 -->
+<div class="overlay center" id="linkOverwriteOverlay" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="linkOverwriteTitle" aria-describedby="linkOverwriteSub">
+    <h2 class="dialog-title" id="linkOverwriteTitle">기기데이터로만 연동하기</h2>
+    <p class="dialog-sub" id="linkOverwriteSub">기존 구글 계정 데이터가 모두 삭제되고 기기 데이터로 바뀝니다. 정말 덮어쓸까요?</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="linkOverwriteCancel">취소</button>
+      <button type="button" class="btn danger" id="linkOverwriteOk">덮어쓰기</button>
+    </div>
   </div>
 </div>
 
@@ -1156,6 +1224,8 @@ body.gated .app{display:none}
   var CATEGORY_KEY = 'ledger_categories';
   var RECURRING_KEY = 'ledger_recurring';               /* 자동이체 규칙 목록 (JSON 배열) */
   var RECURRING_SKIPPED_KEY = 'ledger_recurring_skipped'; /* 사용자가 직접 지운 자동 생성 키(가계부·메모) 목록 */
+  var GUEST_KEY = 'diary_guest_mode';           /* 그냥 사용하기(기기 전용) 모드 표시 */
+  var GUEST_PREFIX = 'guest_';                  /* 게스트 전용 저장소 프리픽스 — 구글 계정 캐시와 섞이지 않게 분리 */
   var RECURRING_NAME_MAX = 20;
   var DEFAULT_CATEGORIES = ['월세','관리비','대출','간식','식사','경조사','카드값','보험료','통신비','돈거래'];
   var CATEGORIES = DEFAULT_CATEGORIES.slice();
@@ -1163,8 +1233,28 @@ body.gated .app{display:none}
   var WEEKDAYS = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
   var WEEKDAYS_SHORT = ['일','월','화','수','목','금','토'];
 
+  /* ---------- 기기 전용(그냥 사용하기) 모드 ----------
+     게스트 데이터는 'guest_' 프리픽스로 저장해, 남아 있는 구글 계정 캐시(localStorage의 동기화 키)와 섞지 않는다.
+     Firestore로 올라가는 키(diary_entry_*, ledger_entry_*, ledger_categories, ledger_recurring, ledger_recurring_skipped)는
+     게스트 모드에서는 모두 'guest_'가 앞에 붙는다. diary_guest_mode는 동기화 키가 아니다. */
+  function isGuestMode(){
+    try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (err) { return false; }
+  }
+  function setGuestMode(on){
+    try {
+      if (on) localStorage.setItem(GUEST_KEY, '1');
+      else localStorage.removeItem(GUEST_KEY);
+    } catch (err) {}
+    window.__diaryGuestMode = !!on;
+  }
+  function sPrefix(){ return isGuestMode() ? GUEST_PREFIX : ''; }
+  function sget(key){ try { return localStorage.getItem(sPrefix() + key); } catch (err) { return null; } }
+  function sset(key, value){ localStorage.setItem(sPrefix() + key, value); }
+  function srem(key){ localStorage.removeItem(sPrefix() + key); }
+
   /* ---------- 저장소 쓰기: localStorage에 저장하고 클라우드 동기화에도 알린다 ---------- */
   function notifyCloud(key, value){
+    if (isGuestMode()) return;   /* 기기 전용 모드에서는 클라우드로 보내지 않는다 */
     var cloud = window.DiaryCloud;
     if (!cloud) return;
     try {
@@ -1173,11 +1263,11 @@ body.gated .app{display:none}
     } catch (err) {}
   }
   function storeSet(key, value){
-    localStorage.setItem(key, value);
+    sset(key, value);
     notifyCloud(key, value);
   }
   function storeRemove(key){
-    localStorage.removeItem(key);
+    srem(key);
     notifyCloud(key, null);
   }
 
@@ -1398,14 +1488,15 @@ body.gated .app{display:none}
     var out = [];
     var seen = {};
     try {
+      var ep = sPrefix() + PREFIX;
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        if (!k || k.indexOf(ep) !== 0) continue;
         var raw = localStorage.getItem(k);
         var o = null;
         try { o = JSON.parse(raw); } catch (err) { o = null; }
         if (!o || typeof o !== 'object') continue;
-        var id = (typeof o.id === 'string' && o.id) ? o.id : k.slice(PREFIX.length);
+        var id = (typeof o.id === 'string' && o.id) ? o.id : k.slice(ep.length);
         if (seen[id]) continue;
         var date = (typeof o.date === 'string') ? o.date : '';
         var text = (typeof o.text === 'string') ? o.text : '';
@@ -1438,7 +1529,7 @@ body.gated .app{display:none}
   function loadCategories(){
     var out = DEFAULT_CATEGORIES.slice();
     try {
-      var raw = localStorage.getItem(CATEGORY_KEY);
+      var raw = sget(CATEGORY_KEY);
       if (raw !== null) {
         var arr = null;
         try { arr = JSON.parse(raw); } catch (err) { arr = null; }
@@ -1516,7 +1607,7 @@ body.gated .app{display:none}
   function loadRecurring(){
     var out = [];
     try {
-      var raw = localStorage.getItem(RECURRING_KEY);
+      var raw = sget(RECURRING_KEY);
       if (raw !== null) {
         var arr = null;
         try { arr = JSON.parse(raw); } catch (err) { arr = null; }
@@ -1572,7 +1663,7 @@ body.gated .app{display:none}
   function loadSkipped(){
     var out = [];
     try {
-      var raw = localStorage.getItem(RECURRING_SKIPPED_KEY);
+      var raw = sget(RECURRING_SKIPPED_KEY);
       if (raw !== null) {
         var arr = JSON.parse(raw);
         if (Object.prototype.toString.call(arr) === '[object Array]') {
@@ -1650,7 +1741,7 @@ body.gated .app{display:none}
     var ledgerKey = LPREFIX + autoId;
     var memoKey = PREFIX + autoId;
     try {
-      if (localStorage.getItem(ledgerKey) === null && SKIPPED.indexOf(ledgerKey) === -1) {
+      if (sget(ledgerKey) === null && SKIPPED.indexOf(ledgerKey) === -1) {
         var rec = {
           id: autoId, date: dueIso, type: rule.type, category: rule.category,
           amount: rule.amount, memo: recurringMemo(rule), autoRuleId: rule.id,
@@ -1661,7 +1752,7 @@ body.gated .app{display:none}
       }
     } catch (err) {}
     try {
-      if (localStorage.getItem(memoKey) === null && SKIPPED.indexOf(memoKey) === -1) {
+      if (sget(memoKey) === null && SKIPPED.indexOf(memoKey) === -1) {
         loadEntries();
         var memoText = numberPrefix(nextNumberForDate(dueIso)) + rule.name + ' ' + amountText(rule.type, rule.amount);
         var entry = { id: autoId, date: dueIso, time: '', text: memoText, createdAt: stamp, updatedAt: stamp };
@@ -1720,14 +1811,15 @@ body.gated .app{display:none}
     var out = [];
     var seen = {};
     try {
+      var lp = sPrefix() + LPREFIX;
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf(LPREFIX) !== 0) continue;
+        if (!k || k.indexOf(lp) !== 0) continue;
         var raw = localStorage.getItem(k);
         var o = null;
         try { o = JSON.parse(raw); } catch (err) { o = null; }
         if (!o || typeof o !== 'object') continue;
-        var id = (typeof o.id === 'string' && o.id) ? o.id : k.slice(LPREFIX.length);
+        var id = (typeof o.id === 'string' && o.id) ? o.id : k.slice(lp.length);
         if (seen[id]) continue;
         var date = (typeof o.date === 'string') ? o.date : '';
         if (!isValidISO(date)) continue;
@@ -3569,7 +3661,7 @@ body.gated .app{display:none}
     for (var i = 0; i < 30; i++) {
       var id = base + '-' + Math.random().toString(36).slice(2, 7);
       try {
-        if (localStorage.getItem(LPREFIX + id) === null && localStorage.getItem(PREFIX + id) === null) return id;
+        if (sget(LPREFIX + id) === null && sget(PREFIX + id) === null) return id;
       } catch (err) { return id; }
     }
     return base + '-' + Date.now().toString(36);
@@ -3650,7 +3742,7 @@ body.gated .app{display:none}
     for (var i = 0; i < 30; i++) {
       var id = base + '-' + Math.random().toString(36).slice(2, 7);
       try {
-        if (localStorage.getItem(PREFIX + id) === null) return id;
+        if (sget(PREFIX + id) === null) return id;
       } catch (err) { return id; }
     }
     return base + '-' + Date.now().toString(36);
@@ -5036,7 +5128,8 @@ body.gated .app{display:none}
 
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape') return;
-    if (!els.previewOverlay.hidden) closePreview();
+    if (guestNoticeOverlay && !guestNoticeOverlay.hidden) hideGuestNotice();
+    else if (!els.previewOverlay.hidden) closePreview();
     else if (!els.confirmOverlay.hidden) closeConfirm();
     else if (!els.recurringOverlay.hidden) closeRecurringSheet();
     else if (!els.rbManageOverlay.hidden) closeRbManage();
@@ -5046,8 +5139,9 @@ body.gated .app{display:none}
   });
 
   window.addEventListener('storage', function(ev){
-    if (ev.key === null || (ev.key && (ev.key.indexOf(PREFIX) === 0 || ev.key.indexOf(LPREFIX) === 0 ||
-        ev.key === CATEGORY_KEY || ev.key === RECURRING_KEY || ev.key === RECURRING_SKIPPED_KEY))) {
+    var sp = sPrefix();
+    if (ev.key === null || (ev.key && (ev.key.indexOf(sp + PREFIX) === 0 || ev.key.indexOf(sp + LPREFIX) === 0 ||
+        ev.key === sp + CATEGORY_KEY || ev.key === sp + RECURRING_KEY || ev.key === sp + RECURRING_SKIPPED_KEY))) {
       loadCategories();
       loadRecurring();
       loadSkipped();
@@ -5080,6 +5174,92 @@ body.gated .app{display:none}
     message: function(text){ if (gateMsg) gateMsg.textContent = text || ''; }
   };
 
+  /* ---------- 그냥 사용하기 (기기 전용 모드) ---------- */
+  var guestStartBtn = document.getElementById('guestStartBtn');
+  var guestNoticeOverlay = document.getElementById('guestNoticeOverlay');
+  var guestNoticeClose = document.getElementById('guestNoticeClose');
+  var accountBtn = document.getElementById('logoutBtn');
+  function showGuestNotice(){ if (guestNoticeOverlay) guestNoticeOverlay.hidden = false; }
+  function hideGuestNotice(){ if (guestNoticeOverlay) guestNoticeOverlay.hidden = true; }
+  function refreshAccountBtn(){
+    if (accountBtn) accountBtn.textContent = isGuestMode() ? '구글연동하기' : '로그아웃';
+  }
+  function enterGuestMode(){
+    hideGuestNotice();
+    if (window.DiaryAuthFlow && window.DiaryAuthFlow.leaveToGuest) window.DiaryAuthFlow.leaveToGuest();
+    setGuestMode(true);
+    refreshAccountBtn();
+    gateHide();
+    reloadFromStorage();   /* 게스트 전용 저장소(guest_*)에서 다시 읽어 화면을 맞춘다 */
+  }
+  function guestCounts(){
+    var c = { diary: 0, ledger: 0, recurring: 0, categories: 0, total: 0 };
+    try {
+      var gd = GUEST_PREFIX + PREFIX, gl = GUEST_PREFIX + LPREFIX;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) continue;
+        if (k.indexOf(gd) === 0) c.diary++;
+        else if (k.indexOf(gl) === 0) c.ledger++;
+      }
+      var rr = localStorage.getItem(GUEST_PREFIX + RECURRING_KEY);
+      if (rr !== null) {
+        var a = null; try { a = JSON.parse(rr); } catch (err) { a = null; }
+        if (Object.prototype.toString.call(a) === '[object Array]' && a.length) c.recurring = a.length;
+      }
+      if (localStorage.getItem(GUEST_PREFIX + CATEGORY_KEY) !== null) c.categories = 1;
+    } catch (err) {}
+    c.total = c.diary + c.ledger + c.recurring + c.categories;
+    return c;
+  }
+  function guestSummary(){
+    var c = guestCounts();
+    var parts = [];
+    if (c.diary) parts.push('메모 ' + c.diary + '개');
+    if (c.ledger) parts.push('내역 ' + c.ledger + '건');
+    if (c.recurring) parts.push('고정지출 ' + c.recurring + '개');
+    if (!parts.length && c.categories) parts.push('카테고리 설정');
+    return parts.join(' · ');
+  }
+  if (guestStartBtn) guestStartBtn.addEventListener('click', showGuestNotice);
+  if (guestNoticeClose) guestNoticeClose.addEventListener('click', enterGuestMode);
+  if (guestNoticeOverlay) guestNoticeOverlay.addEventListener('click', function(ev){
+    if (ev.target === guestNoticeOverlay) hideGuestNotice();
+  });
+  window.DiaryGuest = {
+    active: isGuestMode,
+    count: guestCounts,
+    summary: guestSummary,
+    leave: function(){ setGuestMode(false); refreshAccountBtn(); },
+    syncButton: refreshAccountBtn,
+    hideNotice: hideGuestNotice
+  };
+
+  /* 우상단 버튼: 그냥 사용하기 중이면 '구글연동하기', 구글 로그인 중이면 '로그아웃' */
+  if (accountBtn) {
+    accountBtn.addEventListener('click', function(){
+      if (accountBtn.disabled) return;
+      var flow = window.DiaryAuthFlow;
+      if (isGuestMode()) {
+        if (flow && flow.startGoogleLink) flow.startGoogleLink();
+        else toast('인터넷에 연결된 뒤 다시 시도해 주세요');
+      } else if (flow && flow.signOut) {
+        flow.signOut();
+      } else {
+        toast('잠시 후 다시 눌러 주세요');
+      }
+    });
+  }
+  /* 로그인 화면의 「구글연동하기」 버튼 (Firebase는 누를 때 초기화된다) */
+  if (gateBtn) {
+    gateBtn.addEventListener('click', function(){
+      if (gateBtn.disabled) return;
+      var flow = window.DiaryAuthFlow;
+      if (flow && flow.startGoogleLink) flow.startGoogleLink();
+      else if (gateMsg) gateMsg.textContent = '인터넷 연결을 확인한 뒤 새로고침해 주세요.';
+    });
+  }
+
   /* ---------- 클라우드 동기화에서 부르는 연결점 ---------- */
   function reloadFromStorage(){
     loadCategories();
@@ -5098,12 +5278,16 @@ body.gated .app{display:none}
 
   /* 로그인 준비가 오래 걸리면 안내 (Firebase 스크립트를 못 불러온 경우) */
   window.setTimeout(function(){
+    if (isGuestMode()) return;
     if (!window.DiaryAuthReady && gateMsg && !gateMsg.textContent) {
       gateMsg.textContent = '로그인 준비가 늦어지고 있어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';
     }
   }, 9000);
 
   /* ---------- 시작 ---------- */
+  window.__diaryGuestMode = isGuestMode();
+  refreshAccountBtn();
+  if (isGuestMode()) gateHide();   /* 새로고침해도 로그인 화면으로 튕기지 않고 기기 전용 모드로 연다 */
   loadCategories();
   loadRecurring();
   loadSkipped();
@@ -5140,11 +5324,14 @@ const firebaseConfig = {
 
 const gate = window.DiaryGate;
 const app = window.DiaryApp;
+const guest = window.DiaryGuest;
 const PREFIXES = ['diary_entry_', 'ledger_entry_'];
 const CATEGORY_KEY = 'ledger_categories';
 const RECURRING_KEY = 'ledger_recurring';
 const RECURRING_SKIPPED_KEY = 'ledger_recurring_skipped';
 const UID_MARKER = 'diary_sync_uid';   /* 이 브라우저 캐시가 어느 계정 것인지 표시 */
+const GUEST_PREFIX = 'guest_';         /* 그냥 사용하기(기기 전용) 저장소 프리픽스 */
+const LINK_PENDING = 'diary_link_pending'; /* 게스트에서 모바일 리디렉션 로그인 중임을 표시 */
 
 function isSyncedKey(k){
   if (typeof k !== 'string' || !k) return false;
@@ -5164,29 +5351,44 @@ function localSnapshot(){
   } catch (e) {}
   return map;
 }
+function guestSnapshot(){
+  /* 게스트 저장소(guest_*)에 있는 동기화 키 → Map<정식 키 이름, 값> */
+  const map = new Map();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf(GUEST_PREFIX) !== 0) continue;
+      const canon = k.slice(GUEST_PREFIX.length);
+      if (!isSyncedKey(canon)) continue;
+      map.set(canon, localStorage.getItem(k));
+    }
+  } catch (e) {}
+  return map;
+}
+function clearGuestStorage(){
+  try {
+    const del = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(GUEST_PREFIX) === 0 && isSyncedKey(k.slice(GUEST_PREFIX.length))) del.push(k);
+    }
+    del.forEach(function(k){ localStorage.removeItem(k); });
+  } catch (e) {}
+}
 function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 function lsDel(k){ try { localStorage.removeItem(k); } catch (e) {} }
 function getMarker(){ try { return localStorage.getItem(UID_MARKER) || ''; } catch (e) { return ''; } }
 function setMarker(uid){ try { localStorage.setItem(UID_MARKER, uid); } catch (e) {} }
+function getLinkPending(){ try { return sessionStorage.getItem(LINK_PENDING) === '1'; } catch (e) { return false; } }
+function setLinkPending(){ try { sessionStorage.setItem(LINK_PENDING, '1'); } catch (e) {} }
+function clearLinkPending(){ try { sessionStorage.removeItem(LINK_PENDING); } catch (e) {} }
 
-const fbApp = initializeApp(firebaseConfig);
-const auth = getAuth(fbApp);
-/* Firestore 오프라인 영속성(IndexedDB 캐시): 오프라인에서 고친 내용이 큐에 쌓여 연결되면 올라간다 */
-let db = null;
+/* ---------- Firebase는 필요할 때만 초기화한다 ----------
+   그냥 사용하기 모드에서는 인증·Firestore 구독·읽기·쓰기를 전혀 하지 않는다(Firebase 한도 0건).
+   일반 로그인 화면이거나, 게스트에서 구글연동하기를 누른 경우(모바일 리디렉션에서 돌아온 경우 포함)에만 초기화한다. */
+let fbApp = null, auth = null, db = null, provider = null;
+let fbReady = false;
 let persistentCache = false;
-try {
-  db = initializeFirestore(fbApp, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-  });
-  persistentCache = true;
-} catch (err) {
-  /* 시크릿 창·저장소 거부 등으로 영속성을 켤 수 없으면 기본(메모리) 저장소로 계속 동작 */
-  console.warn('[diary sync] 오프라인 캐시를 켜지 못해 기본 저장소로 동작합니다', err);
-  db = getFirestore(fbApp);
-}
-window.__diaryCachePersistent = persistentCache;
-const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: 'select_account' });
 
 let currentUid = '';
 let sessionNo = 0;
@@ -5197,6 +5399,10 @@ let openTimer = null;
 let permWarned = false;
 let signingIn = false;
 let writeChain = Promise.resolve();
+let overwritePending = false;     /* 기기데이터로만 연동하기: 첫 스냅샷에서 원격을 덮어쓴다 */
+let uploadOnFirstMerge = true;    /* 첫 스냅샷에서 로컬에만 있는 키를 올릴지 */
+let pendingLinkToast = '';        /* 게스트 → 구글 연동 후 첫 병합 때 보여 줄 안내 */
+let pendingLinkUser = null;       /* 게스트에서 로그인했지만 아직 연동 방법을 고르지 않은 사용자 */
 const pendingWrites = new Map();   /* key → 아직 Firestore에 확인되지 않은 쓰기 수 */
 function isPendingKey(k){ return pendingWrites.has(k); }
 function markPending(key){ pendingWrites.set(key, (pendingWrites.get(key) || 0) + 1); }
@@ -5223,7 +5429,7 @@ function enqueueWrite(fn){
   return writeChain;
 }
 function pushSet(key, value){
-  if (!currentUid || !isSyncedKey(key)) return;
+  if (!currentUid || !isSyncedKey(key) || guest.active()) return;
   const uid = currentUid;
   markPending(key);
   enqueueWrite(function(){
@@ -5236,7 +5442,7 @@ function pushSet(key, value){
   });
 }
 function pushRemove(key){
-  if (!currentUid || !isSyncedKey(key)) return;
+  if (!currentUid || !isSyncedKey(key) || guest.active()) return;
   const uid = currentUid;
   markPending(key);
   enqueueWrite(function(){
@@ -5310,6 +5516,9 @@ function endSession(){
   currentUid = '';
   opened = false;
   merged = false;
+  overwritePending = false;
+  uploadOnFirstMerge = true;
+  pendingLinkToast = '';
   if (openTimer) { clearTimeout(openTimer); openTimer = null; }
   if (unsubSnapshot) { try { unsubSnapshot(); } catch (e) {} unsubSnapshot = null; }
   writeChain = Promise.resolve();
@@ -5319,6 +5528,7 @@ function endSession(){
 /* ---------- 받아오기: 첫 스냅샷은 합치기, 이후는 바뀐 것만 ---------- */
 function handleSnapshot(snap){
   let changed = false;
+  let toastAfter = '';
   const fromCache = !!(snap.metadata && snap.metadata.fromCache);
   if (fromCache) {
     /* 오프라인 캐시에서 온 스냅샷은 로컬(오프라인에서 고친 값)을 덮지 않는다 */
@@ -5344,14 +5554,26 @@ function handleSnapshot(snap){
       remote.set(k, data.v);
     });
     const local = localSnapshot();
-    /* Firestore 우선: 원격에 있는 값으로 로컬을 맞춘다 */
-    remote.forEach(function(v, k){
-      if (local.get(k) !== v) { lsSet(k, v); changed = true; }
-    });
-    /* 로컬에만 있는 키는 버리지 않고 올린다 */
-    local.forEach(function(v, k){
-      if (!remote.has(k) && !keepLocal.has(k)) pushSet(k, v);
-    });
+    if (overwritePending) {
+      /* 기기데이터로만 연동하기: 구글 원격에서 기기에 없는 키는 지우고, 기기 데이터 전체를 올린다 */
+      overwritePending = false;
+      remote.forEach(function(v, k){ if (!local.has(k)) pushRemove(k); });
+      local.forEach(function(v, k){ if (remote.get(k) !== v) pushSet(k, v); });
+    } else {
+      /* Firestore 우선: 원격에 있는 값으로 로컬을 맞춘다 */
+      remote.forEach(function(v, k){
+        if (local.get(k) !== v) { lsSet(k, v); changed = true; }
+      });
+      /* 로컬에만 있는 키는 (허용된 경우에만) 버리지 않고 올린다.
+         '구글연동데이터 연동하기'처럼 기기 내용을 버리기로 했으면 올리지 않는다(클라우드 쓰기 0건). */
+      if (uploadOnFirstMerge) {
+        local.forEach(function(v, k){
+          if (!remote.has(k) && !keepLocal.has(k)) pushSet(k, v);
+        });
+      }
+    }
+    uploadOnFirstMerge = true;
+    if (pendingLinkToast) { toastAfter = pendingLinkToast; pendingLinkToast = ''; }
   } else {
     snap.docChanges().forEach(function(ch){
       const k = ch.doc.id;
@@ -5368,6 +5590,7 @@ function handleSnapshot(snap){
   }
   const justOpened = showAppUI();
   if ((changed || justOpened) && app) app.reload();
+  if (toastAfter && app) app.toast(toastAfter);
 }
 
 function onSnapshotError(err, uid, mySession){
@@ -5396,7 +5619,12 @@ function bindSnapshot(uid, mySession){
   );
 }
 
-function beginSession(user){
+/* ---------- 세션 시작 ----------
+   opts.deviceOnly : Map — 기기(게스트) 데이터 전체로 구글 계정을 덮어쓴다
+   opts.importGuest : Map — 기기(게스트) 데이터 중 구글에 없는 새 항목만 추가한다(같은 키는 구글 우선)
+   opts.upload === false : 첫 스냅샷에서 로컬에만 있는 키를 올리지 않는다(게스트 데이터 버리기) */
+function beginSession(user, opts){
+  opts = opts || {};
   endSession();
   const mySession = sessionNo;
   currentUid = user.uid;
@@ -5404,11 +5632,28 @@ function beginSession(user){
   gate.message('');
   gate.busy(true);
 
-  /* 계정이 바뀌었으면 앞 계정의 로컬 캐시는 지운다 (다른 계정으로 새지 않게) */
   const prev = getMarker();
-  if (prev && prev !== user.uid) {
+  if (opts.deviceOnly) {
+    /* 로컬 캐시를 기기 데이터로 완전히 바꾼 뒤, 첫 스냅샷에서 원격을 덮어쓴다 */
     localSnapshot().forEach(function(v, k){ lsDel(k); });
+    opts.deviceOnly.forEach(function(v, k){ lsSet(k, v); });
+    overwritePending = true;
+    uploadOnFirstMerge = false;
+  } else {
+    /* 계정이 바뀌었으면 앞 계정의 로컬 캐시는 지운다 (다른 계정으로 새지 않게) */
+    if (prev && prev !== user.uid) {
+      localSnapshot().forEach(function(v, k){ lsDel(k); });
+    }
+    if (opts.importGuest) {
+      /* 게스트에서 새로 적은 내용을 정식 키로 올린다. 같은 키는 첫 스냅샷에서 구글 값이 이긴다 */
+      opts.importGuest.forEach(function(v, k){ lsSet(k, v); });
+    }
+    overwritePending = false;
+    uploadOnFirstMerge = opts.upload !== false;
   }
+  if (guest.active()) guest.leave();   /* 게스트 모드 해제 + 우상단 버튼 '로그아웃' */
+  guest.syncButton();
+  pendingLinkToast = opts.toast || '';
   setMarker(user.uid);
 
   openTimer = setTimeout(function(){
@@ -5420,87 +5665,276 @@ function beginSession(user){
 }
 
 /* ---------- 로그인 상태 ---------- */
-onAuthStateChanged(auth, function(user){
+function handleAuthState(user){
   window.DiaryAuthReady = true;
-  signingIn = false;
+  const hbtn = document.getElementById('logoutBtn');
   if (user) {
+    signingIn = false;
+    if (hbtn) hbtn.disabled = false;
+    if (currentUid === user.uid) return;                             /* 이미 이 계정으로 세션 진행 중 */
+    if (pendingLinkUser && pendingLinkUser.uid === user.uid) return; /* 이미 연동 방법을 고르는 중 */
+    if (guest.active() && guest.count().total > 0) {
+      /* 게스트 데이터가 있으면 자동으로 합치거나 올리지 않고, 병합/업로드 전에 방법을 고르게 한다 */
+      pendingLinkUser = user;
+      clearLinkPending();
+      showLinkChoice();
+      return;
+    }
     beginSession(user);
   } else {
+    if (signingIn) return;   /* 로그인을 진행하는 중에 오는 초기 null 알림은 무시 */
+    pendingLinkUser = null;
+    hideLinkChoice();
+    hideOverwriteConfirm();
     endSession();
     gate.busy(false);
-    gate.message('');
-    gate.show();
+    if (hbtn) hbtn.disabled = false;
+    if (guest.active()) {
+      /* 그냥 사용하기 모드 유지 — 게스트 모드에서는 인증 상태 감시도 끊어 둔다 */
+      gate.hide();
+      stopAuthWatcher();
+    } else {
+      gate.message('');
+      gate.show();
+    }
+    guest.syncButton();
+  }
+}
+
+let unsubAuth = null;
+function startAuthWatcher(){
+  if (unsubAuth || !auth) return;
+  unsubAuth = onAuthStateChanged(auth, handleAuthState);
+}
+function stopAuthWatcher(){
+  if (unsubAuth) { try { unsubAuth(); } catch (e) {} unsubAuth = null; }
+}
+
+/* ---------- Firebase 초기화 (지연) ---------- */
+function initFirebase(){
+  if (fbReady) return;
+  fbReady = true;
+  fbApp = initializeApp(firebaseConfig);
+  auth = getAuth(fbApp);
+  /* Firestore 오프라인 영속성(IndexedDB 캐시): 오프라인에서 고친 내용이 큐에 쌓여 연결되면 올라간다 */
+  try {
+    db = initializeFirestore(fbApp, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+    persistentCache = true;
+  } catch (err) {
+    /* 시크릿 창·저장소 거부 등으로 영속성을 켤 수 없으면 기본(메모리) 저장소로 계속 동작 */
+    console.warn('[diary sync] 오프라인 캐시를 켜지 못해 기본 저장소로 동작합니다', err);
+    db = getFirestore(fbApp);
+  }
+  window.__diaryCachePersistent = persistentCache;
+  provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  startAuthWatcher();
+
+  /* 리디렉션(모바일 폴백)으로 돌아왔을 때의 처리·오류 안내 */
+  getRedirectResult(auth).then(function(){
+    clearLinkPending();
+  }).catch(function(err){
+    clearLinkPending();
+    const code = (err && err.code) || '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+    console.warn('[diary auth] 리디렉션 로그인 오류', err);
+    if (code === 'auth/unauthorized-domain') authMessage('이 주소에서는 로그인할 수 없어요. (Firebase 승인된 도메인 확인)');
+    else if (code === 'auth/network-request-failed') authMessage('인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
+    else authMessage('로그인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  });
+}
+
+function authMessage(text){
+  if (guest.active()) { if (app) app.toast(text); }
+  else gate.message(text);
+}
+
+/* ---------- 게스트 → 구글연동하기 : 연동 방법 선택 팝업 ---------- */
+const $id = function(id){ return document.getElementById(id); };
+const linkChoiceOverlay = $id('linkChoiceOverlay');
+const linkOverwriteOverlay = $id('linkOverwriteOverlay');
+const linkInfoBtn = $id('linkInfoBtn');
+const linkInfoBox = $id('linkInfoBox');
+
+function setInfoOpen(on){
+  if (linkInfoBox) linkInfoBox.hidden = !on;
+  if (linkInfoBtn) linkInfoBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+function hideLinkChoice(){
+  if (linkChoiceOverlay) linkChoiceOverlay.hidden = true;
+  setInfoOpen(false);
+}
+function hideOverwriteConfirm(){
+  if (linkOverwriteOverlay) linkOverwriteOverlay.hidden = true;
+}
+function showLinkChoice(){
+  const sub = $id('linkChoiceSub');
+  if (sub) {
+    const summary = guest.summary() || ('총 ' + guest.count().total + '건');
+    sub.textContent = '이 기기에 적은 내용: ' + summary;
+  }
+  hideOverwriteConfirm();
+  setInfoOpen(false);
+  if (linkChoiceOverlay) linkChoiceOverlay.hidden = false;
+}
+
+function applyChoice(mode){
+  const u = pendingLinkUser;
+  pendingLinkUser = null;
+  hideLinkChoice();
+  hideOverwriteConfirm();
+  clearLinkPending();
+  if (!u) return;
+  if (mode === 'merge') {
+    /* 기기데이터 + 구글 합치기: 구글에 없는 기기의 새 항목만 추가 업로드(같은 키는 구글 우선) */
+    const gm = guestSnapshot();
+    clearGuestStorage();
+    beginSession(u, { importGuest: gm, upload: true, toast: '기기에 있던 내용을 구글 계정에 함께 저장했어요' });
+  } else if (mode === 'googleOnly') {
+    /* 구글연동데이터 연동하기: 기기(게스트) 데이터는 버리고 구글 계정 데이터만 불러온다(클라우드 쓰기 0건) */
+    clearGuestStorage();
+    beginSession(u, { upload: false, toast: '구글 계정 데이터를 불러왔어요' });
+  }
+  if (app) app.reload();
+}
+
+function applyDeviceOnly(){
+  /* 기기데이터로만 연동하기: 기존 구글 원격 데이터를 지우고 기기 데이터로 덮어쓴다 */
+  const u = pendingLinkUser;
+  pendingLinkUser = null;
+  hideLinkChoice();
+  hideOverwriteConfirm();
+  clearLinkPending();
+  if (!u) return;
+  const gm = guestSnapshot();
+  clearGuestStorage();
+  beginSession(u, { deviceOnly: gm, toast: '기기 데이터로 구글 계정을 덮어썼어요' });
+  if (app) app.reload();
+}
+
+async function cancelPendingLink(){
+  /* 연동을 그만두고 그냥 사용하기(기기 전용)로 돌아간다 — 기기 데이터는 그대로 둔다 */
+  const u = pendingLinkUser;
+  pendingLinkUser = null;
+  hideLinkChoice();
+  hideOverwriteConfirm();
+  clearLinkPending();
+  if (!u || !auth) return;
+  try { await signOut(auth); } catch (err) { console.warn('[diary auth] 연동 취소 실패', err); }
+  /* onAuthStateChanged(null)이 이어서 그냥 사용하기 화면을 유지한다 */
+}
+
+if (linkInfoBtn) linkInfoBtn.addEventListener('click', function(){
+  setInfoOpen(linkInfoBox ? linkInfoBox.hidden : false);
+});
+if ($id('linkChoiceMerge')) $id('linkChoiceMerge').addEventListener('click', function(){ applyChoice('merge'); });
+if ($id('linkChoiceGoogle')) $id('linkChoiceGoogle').addEventListener('click', function(){ applyChoice('googleOnly'); });
+if ($id('linkChoiceDevice')) $id('linkChoiceDevice').addEventListener('click', function(){
+  hideLinkChoice();
+  hideOverwriteConfirm();
+  if (linkOverwriteOverlay) linkOverwriteOverlay.hidden = false;
+});
+if ($id('linkOverwriteCancel')) $id('linkOverwriteCancel').addEventListener('click', function(){
+  hideOverwriteConfirm();
+  if (pendingLinkUser) showLinkChoice();
+});
+if ($id('linkOverwriteOk')) $id('linkOverwriteOk').addEventListener('click', applyDeviceOnly);
+if (linkChoiceOverlay) linkChoiceOverlay.addEventListener('click', function(ev){
+  if (ev.target === linkChoiceOverlay) cancelPendingLink();
+});
+if (linkOverwriteOverlay) linkOverwriteOverlay.addEventListener('click', function(ev){
+  if (ev.target === linkOverwriteOverlay) {
+    hideOverwriteConfirm();
+    if (pendingLinkUser) showLinkChoice();
+  }
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key !== 'Escape') return;
+  if (linkOverwriteOverlay && !linkOverwriteOverlay.hidden) {
+    hideOverwriteConfirm();
+    if (pendingLinkUser) showLinkChoice();
+  } else if (linkChoiceOverlay && !linkChoiceOverlay.hidden) {
+    cancelPendingLink();
   }
 });
 
-/* 리디렉션(모바일 폴백)으로 돌아왔을 때의 오류 처리 */
-getRedirectResult(auth).catch(function(err){
-  const code = (err && err.code) || '';
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-  console.warn('[diary auth] 리디렉션 로그인 오류', err);
-  if (code === 'auth/unauthorized-domain') gate.message('이 주소에서는 로그인할 수 없어요. (Firebase 승인된 도메인 확인)');
-  else if (code === 'auth/network-request-failed') gate.message('인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
-  else gate.message('로그인하지 못했어요. 잠시 후 다시 시도해 주세요.');
-});
-
-/* ---------- 「Google로 로그인」 버튼 ---------- */
-const loginBtn = document.getElementById('googleLoginBtn');
-if (loginBtn) {
-  loginBtn.addEventListener('click', async function(){
-    if (signingIn) return;
-    signingIn = true;
+/* ---------- 「구글연동하기」 버튼 (로그인 화면 · 게스트 우상단 공통) ---------- */
+function startSignIn(){
+  if (signingIn) return;
+  initFirebase();
+  if (!auth) return;
+  signingIn = true;
+  startAuthWatcher();
+  const hbtn = document.getElementById('logoutBtn');
+  if (guest.active()) {
+    if (hbtn) hbtn.disabled = true;
+    gate.hide();
+  } else {
     gate.message('');
     gate.busy(true);
-    try {
-      await signInWithPopup(auth, provider);
-      /* 성공하면 onAuthStateChanged가 이어서 처리한다 */
-    } catch (err) {
-      const code = (err && err.code) || '';
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        /* 팝업이 막힌 브라우저(모바일 등): 같은 창에서 구글 로그인으로 넘긴다 */
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (err2) {
-          console.warn('[diary auth] 리디렉션 로그인 실패', err2);
-          signingIn = false;
-          gate.busy(false);
-          gate.message('로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
-          return;
-        }
-      }
-      signingIn = false;
-      gate.busy(false);
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        gate.message('로그인 창이 닫혔어요. 다시 눌러 주세요.');
-      } else if (code === 'auth/network-request-failed') {
-        gate.message('인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
-      } else if (code === 'auth/unauthorized-domain') {
-        gate.message('이 주소에서는 로그인할 수 없어요. (Firebase 승인된 도메인 확인)');
-      } else if (code === 'auth/account-exists-with-different-credential') {
-        gate.message('이미 다른 방법으로 가입된 계정이에요.');
-      } else {
-        console.warn('[diary auth] 로그인 실패', err);
-        gate.message('로그인하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      }
+  }
+  signInWithPopup(auth, provider).then(function(){
+    /* 성공하면 onAuthStateChanged가 이어서 처리한다 */
+  }).catch(function(err){
+    const code = (err && err.code) || '';
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      /* 팝업이 막힌 브라우저(모바일 등): 같은 창에서 구글 로그인으로 넘긴다 (돌아왔을 때를 표시) */
+      setLinkPending();
+      signInWithRedirect(auth, provider).catch(function(err2){
+        clearLinkPending();
+        console.warn('[diary auth] 리디렉션 로그인 실패', err2);
+        signingIn = false;
+        if (hbtn) hbtn.disabled = false;
+        gate.busy(false);
+        authMessage('로그인 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
+      });
+      return;
+    }
+    signingIn = false;
+    if (hbtn) hbtn.disabled = false;
+    gate.busy(false);
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      authMessage('로그인 창이 닫혔어요. 다시 눌러 주세요.');
+    } else if (code === 'auth/network-request-failed') {
+      authMessage('인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
+    } else if (code === 'auth/unauthorized-domain') {
+      authMessage('이 주소에서는 로그인할 수 없어요. (Firebase 승인된 도메인 확인)');
+    } else if (code === 'auth/account-exists-with-different-credential') {
+      authMessage('이미 다른 방법으로 가입된 계정이에요.');
+    } else {
+      console.warn('[diary auth] 로그인 실패', err);
+      authMessage('로그인하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   });
 }
 
 /* ---------- 로그아웃 ---------- */
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-  logoutBtn.addEventListener('click', async function(){
-    if (logoutBtn.disabled) return;
-    logoutBtn.disabled = true;
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.warn('[diary auth] 로그아웃 실패', err);
-    }
-    logoutBtn.disabled = false;
-  });
+async function doSignOut(){
+  if (!auth) return;
+  const hbtn = document.getElementById('logoutBtn');
+  if (hbtn && hbtn.disabled) return;
+  if (hbtn) hbtn.disabled = true;
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.warn('[diary auth] 로그아웃 실패', err);
+  }
+  if (hbtn) hbtn.disabled = false;
 }
+
+window.DiaryAuthFlow = { startGoogleLink: startSignIn, signOut: doSignOut, leaveToGuest: stopAuthWatcher };
+
+/* Firebase는 필요할 때만 초기화한다.
+   - 게스트에서 모바일 리디렉션 로그인으로 넘어갔다 돌아온 경우(LINK_PENDING)
+   - 그냥 사용하기 모드가 아니면서 이 기기에 구글 계정 캐시가 있던 경우(자동 로그인 유지: diary_sync_uid 마커)
+   새 방문자가 로그인 화면을 열거나 '그냥 사용하기'로 들어오면 Firebase를 전혀 쓰지 않고,
+   '구글연동하기'를 누를 때 그제서야 초기화한다. */
+window.DiaryAuthReady = true;   /* Firebase 스크립트(모듈)는 불러왔다는 표시 */
+if (getLinkPending() || (!window.__diaryGuestMode && getMarker() !== '')) initFirebase();
+</script>
 </script>
 
 <!-- 서비스 워커 등록 · 홈 화면 설치 안내 -->
