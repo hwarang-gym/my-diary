@@ -177,11 +177,10 @@ html[data-wide] .app{max-width:640px}
 
 /* ---------- 달력 ---------- */
 .cal-head{display:grid;grid-template-columns:44px 1fr 44px auto;align-items:center;gap:4px}
-/* 달력 상단 표시 안내: 실제 셀의 고정지출 점(.rbdot)·메모 수 배지(.cnt)·고정지출 메모 배지(.cnt-auto)와 같은 모양·색 */
+/* 달력 상단 표시 안내: 실제 셀의 메모 수 배지(.cnt)·고정지출 메모 배지(.cnt-auto)와 같은 모양·색 */
 .cal-legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 4px;font-size:12px;font-weight:600;line-height:17px;color:var(--quiet);white-space:nowrap}
 .cal-legend .cl-item{display:inline-flex;align-items:center;gap:4px}
 .cal-legend .cl-sep{color:var(--faint)}
-.cal-legend .rbdot{display:inline-block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--rb)}
 .cal-legend .cnt{display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:12.5px;font-weight:700;line-height:17px;text-align:center}
 .cal-legend .cnt.cnt-auto{background:var(--minus);color:var(--card)}
 @media (max-width:380px){
@@ -207,12 +206,6 @@ html[data-wide] .app{max-width:640px}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   transition:transform .12s ease-out, background .12s ease-out, color .12s ease-out;
 }
-/* 자동이체 실행일 작은 점: 날짜 숫자·공휴일 이름·메모 배지와 겹치지 않게 칸 우상단 모서리에 따로 둔다 */
-.day .rbdot{
-  position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;
-  background:var(--rb);pointer-events:none;
-}
-.day.sel .rbdot{background:var(--on-key)}
 .day .dnum{font-size:17px;font-weight:600;line-height:22px}
 .day .cnt{
   display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
@@ -799,11 +792,9 @@ body.gated .app{display:none}
     <section id="calendarView" aria-label="달력">
       <div class="card cal-card">
         <div class="cal-legend" aria-label="달력 표시 안내">
-          <span class="cl-item"><span class="rbdot" aria-hidden="true"></span>고정지출</span>
+          <span class="cl-item"><span class="cnt" aria-hidden="true">1</span>데일리메모</span>
           <span class="cl-sep" aria-hidden="true">·</span>
-          <span class="cl-item"><span class="cnt" aria-hidden="true">1</span>메모 수</span>
-          <span class="cl-sep" aria-hidden="true">·</span>
-          <span class="cl-item"><span class="cnt cnt-auto" aria-hidden="true">1</span>고정지출 메모</span>
+          <span class="cl-item"><span class="cnt cnt-auto" aria-hidden="true">1</span>고정지출</span>
         </div>
         <div class="cal-head">
           <button type="button" class="iconbtn" id="prevMonth" aria-label="이전 달">
@@ -2139,7 +2130,6 @@ body.gated .app{display:none}
         '<span class="dnum">' + d.getDate() + '</span>' +
         (hol ? '<span class="hname">' + hol.short + '</span>' : '') +
         badges +
-        (rb ? '<span class="rbdot" aria-hidden="true"></span>' : '') +
         '</button>';
     }
     els.days.innerHTML = html;
