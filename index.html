@@ -18,8 +18,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F0E9FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14111F" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="다이어리">
@@ -808,6 +808,476 @@ body.gated .app{display:none}
 }
 .install-close .glyph{width:18px; height:18px}
 .install-btn{width:100%}
+</style>
+<style id="jellyTheme">
+/* ==========================================================================
+   3D 젤리 테마 v2 (라벤더) — 유리 광택 · 두툼한 3D 턱 · 튀어나온 그림자.
+   레이아웃(크기·위치·패딩·마진·보더 두께·줄바꿈) 값은 하나도 바꾸지 않는다.
+   ::before 캡슐 광택은 position:absolute + isolation(z-index:-1)이라
+   레이아웃 박스(x,y,w,h)에 0px 영향, 글자·아이콘은 광택 위에 선명하게 그려진다.
+   @media screen 안에만 두어 인쇄(@media print)는 원래 흰 바탕·검은 글씨 그대로.
+   ========================================================================== */
+@media screen{
+  :root{
+    --ground:#F0E9FF;
+    --card:#FDFBFF;
+    --fill:#EEE7FF;
+    --hair:#E3D8F8;
+    --text:#241A3D;
+    --quiet:#6C6094;
+    --faint:#A79FC4;
+    --key:#6C43E0;
+    --on-key:#FFFFFF;
+    --sun:#C62828;
+    --sat:#1D4ED8;
+    --plus:#1D4ED8;
+    --minus:#C62828;
+    --danger-solid:#D23A50;
+    --on-danger:#FFFFFF;
+    --minus-tint:rgb(198 40 40 / .08);
+    --rb:#7C4DFF;
+    --shadow-sheet:0 18px 44px rgb(48 22 120 / .28);
+
+    --j-bg:
+      radial-gradient(360px 320px at 8% 40px, rgba(191,160,255,.55) 0%, rgba(191,160,255,0) 72%),
+      radial-gradient(320px 300px at 98% 220px, rgba(231,205,255,.62) 0%, rgba(231,205,255,0) 72%),
+      radial-gradient(300px 280px at 10% 1180px, rgba(168,236,211,.50) 0%, rgba(168,236,211,0) 72%),
+      radial-gradient(320px 300px at 95% 900px, rgba(186,164,255,.45) 0%, rgba(186,164,255,0) 72%),
+      linear-gradient(180deg,#F2EBFF 0%, #F8F5FF 45%, #ECE3FF 100%);
+    --j-blur:blur(18px) saturate(1.15);
+    --j-card-bg:linear-gradient(158deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.80) 55%, rgba(250,246,255,.88) 100%);
+    --j-card-shadow:
+      inset 0 0 0 1px rgba(198,180,250,.50),
+      inset 0 1.5px 0 rgba(255,255,255,.98),
+      inset 0 -1px 0 rgba(255,255,255,.50),
+      0 14px 30px -12px rgba(96,60,220,.34),
+      0 6px 14px -6px rgba(110,70,230,.16),
+      0 2px 4px rgba(110,70,230,.10);
+
+    /* ::before 캡슐 광택 레시피 */
+    --j-gloss-white:linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(255,255,255,.56) 58%, rgba(255,255,255,0) 100%);
+    --j-gloss-key:linear-gradient(180deg, rgba(255,255,255,.80) 0%, rgba(255,255,255,.22) 62%, rgba(255,255,255,0) 100%);
+    --j-gloss-mint:linear-gradient(180deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.26) 62%, rgba(255,255,255,0) 100%);
+    --j-gloss-danger:linear-gradient(180deg, rgba(255,255,255,.74) 0%, rgba(255,255,255,.20) 62%, rgba(255,255,255,0) 100%);
+
+    /* 화이트 마시멜로 젤리 */
+    --j-white-bg:linear-gradient(180deg,#F2ECFF 0%,#FDFCFF 42%,#E2D7FF 100%);
+    --j-white-color:#3D2D72;
+    --j-white-shadow:
+      inset 0 0 0 1px rgba(196,178,250,.55),
+      inset 0 2px 2px rgba(255,255,255,1),
+      inset 0 -3px 0 rgba(168,148,220,.55),
+      inset 0 -6px 8px rgba(160,138,230,.14),
+      0 3px 0 rgba(182,165,228,.45),
+      0 6px 14px rgba(130,105,205,.18);
+    --j-white-shadow-active:
+      inset 0 0 0 1px rgba(188,170,245,.55),
+      inset 0 2px 4px rgba(120,90,210,.22),
+      0 1px 0 rgba(182,165,228,.42),
+      0 2px 6px rgba(130,105,205,.14);
+
+    /* 보라 젤리 */
+    --j-key-bg:linear-gradient(180deg,#B499FF 0%,#8352FF 48%,#5E2CE0 100%);
+    --j-key-color:#FFFFFF;
+    --j-key-text-shadow:0 1px 1px rgba(48,20,130,.45);
+    --j-key-shadow:
+      inset 0 0 0 1px rgba(88,48,210,.55),
+      inset 0 2px 2px rgba(255,255,255,.78),
+      inset 0 -4px 0 rgba(52,18,145,.52),
+      inset 0 -9px 14px rgba(42,12,120,.28),
+      inset 0 -7px 10px rgba(205,175,255,.32),
+      0 4px 0 rgba(76,35,180,.42),
+      0 8px 18px rgba(100,58,215,.38);
+    --j-key-shadow-active:
+      inset 0 0 0 1px rgba(88,48,210,.55),
+      inset 0 3px 6px rgba(42,12,120,.46),
+      inset 0 -2px 0 rgba(52,18,145,.44),
+      0 1.5px 0 rgba(76,35,180,.40),
+      0 3px 8px rgba(100,58,215,.30);
+
+    /* 민트 젤리 */
+    --j-mint-bg:linear-gradient(180deg,#DCFDF0 0%,#9CEAC9 50%,#63D4A6 100%);
+    --j-mint-color:#0A4632;
+    --j-mint-text-shadow:0 1px 0 rgba(255,255,255,.45);
+    --j-mint-shadow:
+      inset 0 0 0 1px rgba(40,150,110,.45),
+      inset 0 2px 2px rgba(255,255,255,.88),
+      inset 0 -4px 0 rgba(25,120,84,.42),
+      inset 0 -9px 12px rgba(32,140,98,.22),
+      inset 0 -7px 10px rgba(225,255,242,.42),
+      0 4px 0 rgba(40,145,104,.32),
+      0 8px 16px rgba(60,180,132,.30);
+    --j-mint-shadow-active:
+      inset 0 0 0 1px rgba(40,150,110,.45),
+      inset 0 3px 6px rgba(25,110,80,.40),
+      inset 0 -2px 0 rgba(25,120,84,.36),
+      0 1.5px 0 rgba(40,145,104,.30),
+      0 3px 8px rgba(60,180,132,.24);
+
+    /* 레드 젤리 */
+    --j-danger-bg:linear-gradient(180deg,#F78693 0%,#E14C62 48%,#C22A42 100%);
+    --j-danger-shadow:
+      inset 0 0 0 1px rgba(150,25,45,.50),
+      inset 0 2px 2px rgba(255,255,255,.70),
+      inset 0 -4px 0 rgba(120,15,35,.52),
+      inset 0 -9px 12px rgba(90,10,25,.25),
+      inset 0 -7px 10px rgba(255,170,180,.28),
+      0 4px 0 rgba(150,25,45,.45),
+      0 8px 16px rgba(200,40,65,.34);
+    --j-danger-shadow-active:
+      inset 0 0 0 1px rgba(150,25,45,.50),
+      inset 0 3px 6px rgba(90,10,25,.45),
+      inset 0 -2px 0 rgba(120,15,35,.44),
+      0 1.5px 0 rgba(150,25,45,.40),
+      0 3px 8px rgba(200,40,65,.28);
+
+    /* 선택된 날짜(.day.sel) — 볼록한 보라 젤리 쿠션 */
+    --j-sel-bg:linear-gradient(180deg,#B499FF 0%,#8352FF 48%,#5E2CE0 100%);
+    --j-sel-shadow:
+      inset 0 0 0 1px rgba(88,48,210,.50),
+      inset 0 2px 2px rgba(255,255,255,.72),
+      inset 0 -4px 0 rgba(52,18,145,.50),
+      inset 0 -8px 12px rgba(42,12,120,.26),
+      inset 0 -7px 10px rgba(205,175,255,.32),
+      0 3px 0 rgba(76,35,180,.40),
+      0 6px 14px rgba(100,58,215,.34);
+
+    --j-ring:#7C4DFF;
+    --j-badge-bg:#1B1428;
+    --j-badge-color:#FFFFFF;
+    --j-sel-badge-bg:#FFFFFF;
+    --j-sel-badge-color:#3A237F;
+
+    --j-scrim:rgba(46,25,95,.42);
+    --j-sheet-bg:linear-gradient(170deg, rgba(255,255,255,.97) 0%, rgba(250,247,255,.93) 60%, rgba(243,237,255,.95) 100%);
+    --j-sheet-shadow:
+      inset 0 0 0 1px rgba(198,180,250,.60),
+      inset 0 1.5px 0 rgba(255,255,255,.98),
+      0 18px 44px rgb(48 22 120 / .30),
+      0 10px 26px rgba(80,45,190,.20);
+
+    --j-sep:#E4DAF9;
+    --j-chip-bg:#FFFFFF;
+    --j-chip-shadow:inset 0 0 0 1px rgba(190,172,246,.60), inset 0 1px 0 rgba(255,255,255,.95), 0 2px 4px rgba(120,90,210,.12);
+    --j-pick-bg:linear-gradient(180deg,#F5F0FF 0%,#E9DFFF 100%);
+    --j-input-shadow:inset 0 0 0 1px rgba(198,180,250,.60), inset 0 2px 3px rgba(120,90,220,.10);
+    --j-toast-bg:linear-gradient(180deg,#916EFF 0%,#6532E8 100%);
+    --j-toast-shadow:inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -3px 0 rgba(48,18,140,.45), 0 8px 24px rgba(70,35,180,.45);
+    --j-tag-bg:linear-gradient(180deg,#8E6BFF 0%,#6532E8 100%);
+    --j-tag-shadow:inset 0 1px 1px rgba(255,255,255,.45), inset 0 -2px 0 rgba(48,18,140,.40), 0 2px 5px rgba(101,50,232,.35);
+    --j-print-color:#5B3FD0;
+    --j-preview-bg:linear-gradient(180deg,#F2EBFF 0%,#ECE3FF 100%);
+  }
+
+  /* ---------- 배경 ---------- */
+  body{background:var(--j-bg);background-color:#F0E9FF}
+  .gate{background:var(--j-bg);background-color:#F0E9FF}
+
+  /* ---------- 카드 (반투명 유리 + 상단 흰빛 림 + 2단 보라 그림자) ---------- */
+  .card{
+    background:var(--j-card-bg);
+    -webkit-backdrop-filter:var(--j-blur);
+    backdrop-filter:var(--j-blur);
+    box-shadow:var(--j-card-shadow);
+  }
+
+  /* ---------- 공통: 젤리 표면의 캡슐형 유리광택(::before) ---------- */
+  /* 절대 위치 + 격리(z-index:-1) 조합이라 레이아웃 0px, 글자·아이콘은 광택 위에 선명. */
+  .btn:not(.cat-manage),
+  .detail-toggle,
+  .iconbtn.print-btn,
+  .catpick,
+  .gate-btn:not(.gate-btn-sub),
+  .day.sel{
+    position:relative;
+  }
+  .btn,
+  .detail-toggle,
+  .iconbtn.print-btn,
+  .catpick,
+  .gate-btn:not(.gate-btn-sub),
+  .day.sel{
+    isolation:isolate;
+  }
+  .btn::before,
+  .detail-toggle::before,
+  .iconbtn.print-btn::before,
+  .catpick::before,
+  .gate-btn:not(.gate-btn-sub)::before,
+  .day.sel::before{
+    content:"";
+    position:absolute;
+    left:5px; right:5px; top:2px; height:44%;
+    border-radius:999px;
+    background:var(--j-gloss, var(--j-gloss-white));
+    pointer-events:none;
+    z-index:-1;
+  }
+
+  /* ---------- 기본 버튼: 화이트 마시멜로 젤리 ---------- */
+  .btn{
+    --j-gloss:var(--j-gloss-white);
+    background:var(--j-white-bg);
+    color:var(--j-white-color);
+    box-shadow:var(--j-white-shadow);
+    transition:transform .12s ease-out, opacity .15s ease-out, box-shadow .15s ease-out, filter .15s ease-out;
+  }
+  .btn:active{transform:scale(.98) translateY(2px);box-shadow:var(--j-white-shadow-active)}
+  .btn.surface{background:var(--j-white-bg);color:var(--j-white-color)}
+
+  /* ---------- 보라 젤리 (활성·주요 버튼) ---------- */
+  .btn.primary,
+  .btn[aria-pressed="true"],
+  .btn.surface[aria-pressed="true"],
+  .btn.wd-btn[aria-pressed="true"],
+  .catpick[aria-pressed="true"],
+  .detail-btn[aria-expanded="true"]{
+    --j-gloss:var(--j-gloss-key);
+    background:var(--j-key-bg);
+    color:var(--j-key-color);
+    text-shadow:var(--j-key-text-shadow);
+    box-shadow:var(--j-key-shadow);
+  }
+  .btn.primary:active,
+  .btn[aria-pressed="true"]:active,
+  .btn.surface[aria-pressed="true"]:active,
+  .btn.wd-btn[aria-pressed="true"]:active,
+  .catpick[aria-pressed="true"]:active,
+  .detail-btn[aria-expanded="true"]:active{
+    transform:scale(.98) translateY(2.5px);
+    box-shadow:var(--j-key-shadow-active);
+  }
+
+  /* ---------- 민트 젤리 (+ 고정지출) ---------- */
+  .lg-add-row .btn.lg-add-rb{
+    --j-gloss:var(--j-gloss-mint);
+    background:var(--j-mint-bg);
+    color:var(--j-mint-color);
+    text-shadow:var(--j-mint-text-shadow);
+    box-shadow:var(--j-mint-shadow);
+  }
+  .lg-add-row .btn.lg-add-rb:active{transform:scale(.98) translateY(2.5px);box-shadow:var(--j-mint-shadow-active)}
+
+  /* ---------- 빨강 젤리 (삭제·위험) ---------- */
+  .btn.danger{--j-gloss:var(--j-gloss-danger);background:var(--j-danger-bg);color:var(--on-danger);box-shadow:var(--j-danger-shadow)}
+  .btn.danger:active{transform:scale(.98) translateY(2.5px);box-shadow:var(--j-danger-shadow-active)}
+
+  /* ---------- 프린트 아이콘: 화이트 젤리 ---------- */
+  .iconbtn.print-btn{
+    background:var(--j-white-bg);
+    color:var(--j-print-color);
+    box-shadow:var(--j-white-shadow);
+    transition:transform .12s ease-out, background .15s ease-out, box-shadow .15s ease-out;
+  }
+  .iconbtn.print-btn:active{transform:scale(.96) translateY(2px);box-shadow:var(--j-white-shadow-active)}
+  @media (hover:hover){
+    .iconbtn.print-btn:hover{background:var(--j-white-bg)}
+  }
+
+  /* ---------- 입력칸 ---------- */
+  input,textarea{box-shadow:var(--j-input-shadow)}
+
+  /* ---------- 달력: 오늘 테두리·선택 날짜·배지 ---------- */
+  .day.today{box-shadow:inset 0 0 0 1.5px var(--j-ring)}
+  .lgcal-day.today{box-shadow:inset 0 0 0 1.5px var(--j-ring)}
+  .day.sel{--j-gloss:var(--j-gloss-key);background:var(--j-sel-bg);box-shadow:var(--j-sel-shadow)}
+  .day.sel .dnum,.day.sel .hname{color:#FFFFFF}
+  .day .cnt,.cal-legend .cnt{background:var(--j-badge-bg);color:var(--j-badge-color);box-shadow:inset 0 1px 1px rgba(255,255,255,.22), 0 1px 2px rgba(30,16,70,.25)}
+  .day .cnt.cnt-auto,.cal-legend .cnt.cnt-auto{background:var(--minus);color:var(--card);box-shadow:inset 0 1px 1px rgba(255,255,255,.30), 0 1px 2px rgba(120,20,20,.25)}
+  .day.sel .cnt{background:var(--j-sel-badge-bg);color:var(--j-sel-badge-color)}
+
+  .today-tag{background:var(--j-tag-bg);color:#FFFFFF;box-shadow:var(--j-tag-shadow)}
+  .holiday-tag{background:var(--sun);color:#FFFFFF;box-shadow:inset 0 -2px 0 rgba(120,10,10,.35), 0 2px 5px rgba(198,40,40,.30)}
+
+  /* ---------- 가계부 목록·칩 ---------- */
+  .lcat{background:var(--j-chip-bg);box-shadow:var(--j-chip-shadow)}
+  .sum-row.net{border-top-color:var(--j-sep)}
+  .lg-day + .lg-day{border-top-color:var(--j-sep)}
+  .detail-toggle{
+    --j-gloss:var(--j-gloss-white);
+    background:var(--j-white-bg);
+    box-shadow:var(--j-white-shadow);
+  }
+  .detail-toggle:active{transform:scale(.98) translateY(2px);box-shadow:var(--j-white-shadow-active)}
+  .catpick{
+    --j-gloss:var(--j-gloss-white);
+    background:var(--j-white-bg);
+    box-shadow:var(--j-white-shadow);
+  }
+  .catrow[aria-pressed="true"]{background:var(--j-pick-bg);box-shadow:inset 0 0 0 1.5px var(--j-ring)}
+  .net-bar{background:var(--fill);box-shadow:inset 0 0 0 1px rgba(198,180,250,.55), inset 0 1px 0 rgba(255,255,255,.70), 0 2px 4px rgba(110,70,230,.10)}
+
+  /* ---------- 시트·모달·토스트·인쇄 미리보기 ---------- */
+  .overlay{background:var(--j-scrim)}
+  .overlay.preview{background:var(--j-preview-bg)}
+  .sheet,.dialog,.install-banner{
+    background:var(--j-sheet-bg);
+    -webkit-backdrop-filter:var(--j-blur);
+    backdrop-filter:var(--j-blur);
+    box-shadow:var(--j-sheet-shadow);
+  }
+  .toast{background:var(--j-toast-bg);color:#FFFFFF;box-shadow:var(--j-toast-shadow)}
+
+  /* ---------- 로그인 화면 ---------- */
+  .gate-btn{
+    background:var(--j-white-bg);
+    color:var(--j-white-color);
+    border-color:rgba(184,164,246,.65);
+    box-shadow:var(--j-white-shadow);
+    transition:transform .12s ease-out, box-shadow .15s ease-out, opacity .15s ease-out;
+  }
+  .gate-btn:active{transform:scale(.98) translateY(2px);box-shadow:var(--j-white-shadow-active)}
+  .gate-btn.gate-btn-sub{background:transparent;color:var(--quiet);border-color:var(--hair);box-shadow:none}
+}
+
+/* ---------- 다크모드: 딥 라벤더·퍼플 (보석처럼 톡 튀어나온 3D 유지) ---------- */
+@media screen and (prefers-color-scheme: dark){
+  :root{
+    --ground:#14111F;
+    --card:#251D3E;
+    --fill:rgba(158,132,255,.15);
+    --hair:rgba(186,166,255,.20);
+    --text:#F4F0FF;
+    --quiet:#B4A8DD;
+    --faint:#8075A8;
+    --key:#8A66FF;
+    --on-key:#FFFFFF;
+    --sun:#FF8FA3;
+    --sat:#8FB8FF;
+    --plus:#7FB2FF;
+    --minus:#FF8F9F;
+    --danger-solid:#E0475B;
+    --on-danger:#FFFFFF;
+    --minus-tint:rgba(255,143,159,.14);
+    --rb:#B4A4FF;
+    --shadow-sheet:0 20px 50px rgba(0,0,0,.65);
+
+    --j-bg:
+      radial-gradient(360px 320px at 8% 40px, rgba(124,77,255,.34) 0%, rgba(124,77,255,0) 72%),
+      radial-gradient(320px 300px at 98% 220px, rgba(101,50,232,.30) 0%, rgba(101,50,232,0) 72%),
+      radial-gradient(300px 280px at 10% 1180px, rgba(58,190,150,.18) 0%, rgba(58,190,150,0) 72%),
+      radial-gradient(320px 300px at 95% 900px, rgba(109,74,232,.24) 0%, rgba(109,74,232,0) 72%),
+      linear-gradient(180deg,#17132A 0%, #14111F 46%, #1D1731 100%);
+    --j-card-bg:linear-gradient(158deg, rgba(52,41,88,.86) 0%, rgba(36,28,62,.82) 55%, rgba(30,23,52,.86) 100%);
+    --j-card-shadow:
+      inset 0 0 0 1px rgba(160,134,255,.26),
+      inset 0 1.5px 0 rgba(255,255,255,.14),
+      0 16px 34px -12px rgba(0,0,0,.68),
+      0 6px 14px -6px rgba(0,0,0,.40),
+      0 2px 4px rgba(0,0,0,.30);
+
+    --j-gloss-white:linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.14) 62%, rgba(255,255,255,0) 100%);
+    --j-gloss-key:linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.18) 62%, rgba(255,255,255,0) 100%);
+    --j-gloss-mint:linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.20) 62%, rgba(255,255,255,0) 100%);
+    --j-gloss-danger:linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.16) 62%, rgba(255,255,255,0) 100%);
+
+    --j-white-bg:linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.09) 46%, rgba(109,74,232,.20) 100%);
+    --j-white-color:#EDE7FF;
+    --j-white-shadow:
+      inset 0 0 0 1px rgba(166,140,255,.35),
+      inset 0 2px 1.5px rgba(255,255,255,.34),
+      inset 0 -3px 0 rgba(12,6,36,.62),
+      inset 0 -6px 8px rgba(0,0,0,.28),
+      0 3px 0 rgba(6,3,20,.60),
+      0 6px 14px rgba(0,0,0,.45);
+    --j-white-shadow-active:
+      inset 0 0 0 1px rgba(166,140,255,.35),
+      inset 0 2px 4px rgba(0,0,0,.40),
+      0 1px 0 rgba(6,3,20,.55),
+      0 2px 6px rgba(0,0,0,.38);
+
+    --j-key-bg:linear-gradient(180deg,#A88CFF 0%,#7A48FF 48%,#4E1FC8 100%);
+    --j-key-color:#FFFFFF;
+    --j-key-text-shadow:0 1px 1px rgba(10,0,40,.50);
+    --j-key-shadow:
+      inset 0 0 0 1px rgba(130,92,250,.65),
+      inset 0 2px 2px rgba(255,255,255,.65),
+      inset 0 -4px 0 rgba(28,8,96,.70),
+      inset 0 -9px 14px rgba(16,4,60,.45),
+      inset 0 -7px 10px rgba(150,110,255,.30),
+      0 4px 0 rgba(40,18,120,.62),
+      0 8px 20px rgba(90,50,225,.50);
+    --j-key-shadow-active:
+      inset 0 0 0 1px rgba(130,92,250,.65),
+      inset 0 3px 6px rgba(16,4,60,.55),
+      inset 0 -2px 0 rgba(28,8,96,.60),
+      0 1.5px 0 rgba(40,18,120,.58),
+      0 3px 9px rgba(90,50,225,.42);
+
+    --j-mint-bg:linear-gradient(180deg,#7DEFC8 0%,#36C594 50%,#1F9E73 100%);
+    --j-mint-color:#06281E;
+    --j-mint-text-shadow:0 1px 0 rgba(255,255,255,.25);
+    --j-mint-shadow:
+      inset 0 0 0 1px rgba(24,120,90,.65),
+      inset 0 2px 2px rgba(255,255,255,.62),
+      inset 0 -4px 0 rgba(4,60,44,.62),
+      inset 0 -9px 12px rgba(4,60,44,.35),
+      inset 0 -7px 10px rgba(170,255,220,.28),
+      0 4px 0 rgba(12,70,52,.60),
+      0 8px 18px rgba(30,170,125,.45);
+    --j-mint-shadow-active:
+      inset 0 0 0 1px rgba(24,120,90,.65),
+      inset 0 3px 6px rgba(4,60,44,.60),
+      inset 0 -2px 0 rgba(4,60,44,.55),
+      0 1.5px 0 rgba(12,70,52,.55),
+      0 3px 8px rgba(30,170,125,.36);
+
+    --j-danger-bg:linear-gradient(180deg,#F78693 0%,#E14C62 48%,#B8263C 100%);
+    --j-danger-shadow:
+      inset 0 0 0 1px rgba(140,24,42,.60),
+      inset 0 2px 2px rgba(255,255,255,.58),
+      inset 0 -4px 0 rgba(80,10,24,.62),
+      inset 0 -9px 12px rgba(60,8,18,.35),
+      inset 0 -7px 10px rgba(255,170,180,.24),
+      0 4px 0 rgba(90,16,30,.58),
+      0 8px 18px rgba(200,40,65,.42);
+    --j-danger-shadow-active:
+      inset 0 0 0 1px rgba(140,24,42,.60),
+      inset 0 3px 6px rgba(60,8,18,.55),
+      inset 0 -2px 0 rgba(80,10,24,.55),
+      0 1.5px 0 rgba(90,16,30,.52),
+      0 3px 8px rgba(200,40,65,.34);
+
+    --j-sel-bg:linear-gradient(180deg,#A88CFF 0%,#7A48FF 48%,#4E1FC8 100%);
+    --j-sel-shadow:
+      inset 0 0 0 1px rgba(130,92,250,.65),
+      inset 0 2px 2px rgba(255,255,255,.60),
+      inset 0 -4px 0 rgba(28,8,96,.65),
+      inset 0 -8px 12px rgba(16,4,60,.42),
+      inset 0 -7px 10px rgba(150,110,255,.30),
+      0 3px 0 rgba(40,18,120,.58),
+      0 6px 14px rgba(90,50,225,.45);
+
+    --j-ring:#A78BFA;
+    --j-badge-bg:#F1ECFF;
+    --j-badge-color:#2A1B55;
+    --j-sel-badge-bg:#FFFFFF;
+    --j-sel-badge-color:#3A237F;
+
+    --j-scrim:rgba(5,2,15,.62);
+    --j-sheet-bg:linear-gradient(170deg, rgba(48,38,82,.97) 0%, rgba(36,28,64,.95) 60%, rgba(28,22,50,.97) 100%);
+    --j-sheet-shadow:
+      inset 0 0 0 1px rgba(160,134,255,.28),
+      inset 0 1.5px 0 rgba(255,255,255,.14),
+      0 20px 50px rgba(0,0,0,.65);
+
+    --j-sep:rgba(186,166,255,.20);
+    --j-chip-bg:#2C2348;
+    --j-chip-shadow:inset 0 0 0 1px rgba(160,134,255,.28), inset 0 1px 0 rgba(255,255,255,.12), 0 2px 4px rgba(0,0,0,.30);
+    --j-pick-bg:linear-gradient(180deg, rgba(124,77,255,.28) 0%, rgba(124,77,255,.16) 100%);
+    --j-input-shadow:inset 0 0 0 1px rgba(166,140,255,.25), inset 0 2px 3px rgba(0,0,0,.34);
+    --j-toast-bg:linear-gradient(180deg,#916EFF 0%,#5E2BDD 100%);
+    --j-toast-shadow:inset 0 1.5px 1px rgba(255,255,255,.50), inset 0 -3px 0 rgba(18,6,70,.60), 0 8px 24px rgba(0,0,0,.60);
+    --j-tag-bg:linear-gradient(180deg,#8E6BFF 0%,#5E2BDD 100%);
+    --j-tag-shadow:inset 0 1px 1px rgba(255,255,255,.42), inset 0 -2px 0 rgba(18,6,70,.55), 0 2px 6px rgba(0,0,0,.45);
+    --j-print-color:#C9B8FF;
+    --j-preview-bg:linear-gradient(180deg,#17132A 0%,#14111F 100%);
+  }
+  .net-bar{background:var(--fill);box-shadow:inset 0 0 0 1px rgba(160,134,255,.24), inset 0 1px 0 rgba(255,255,255,.10), 0 2px 4px rgba(0,0,0,.30)}
+  .gate-btn{background:var(--j-white-bg);color:var(--j-white-color);border-color:rgba(166,140,255,.40);box-shadow:var(--j-white-shadow)}
+  .gate-btn:active{transform:scale(.98) translateY(2px);box-shadow:var(--j-white-shadow-active)}
+  .gate-btn.gate-btn-sub{background:transparent;color:var(--quiet);border-color:var(--hair);box-shadow:none}
+}
 </style>
 </head>
 <body class="gated">
