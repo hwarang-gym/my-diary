@@ -503,6 +503,56 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
   .lentry .entry-acts .iconbtn:hover{background:var(--card)}
 }
 
+/* 가계부 월별 달력 */
+.lgcal-card{padding:16px 16px 14px;display:flex;flex-direction:column;gap:0}
+@media (max-width:380px){
+  .lgcal-card{padding-left:12px;padding-right:12px}
+}
+.lgcal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.lgcal-week span{text-align:center;font-size:13.5px;font-weight:600;color:var(--quiet);padding:2px 0;line-height:1.4}
+.lgcal-week .sun{color:var(--sun)}
+.lgcal-week .sat{color:var(--sat)}
+.lgcal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:4px}
+.lgcal-day{
+  position:relative;width:100%;height:54px;min-width:0;padding:1px 2px;border-radius:12px;
+  background:transparent;color:var(--text);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  transition:transform .12s ease-out, background .12s ease-out;
+}
+.lgcal-day:active{transform:scale(.95)}
+@media (hover:hover){
+  .lgcal-day:hover{background:var(--fill)}
+}
+.lgcal-day .dnum{font-size:16px;font-weight:600;line-height:19px;letter-spacing:-.02em}
+.lgcal-day.sun .dnum{color:var(--sun)}
+.lgcal-day.sat .dnum{color:var(--sat)}
+.lgcal-day.out .dnum{color:var(--faint)}
+.lgcal-day.holiday:not(.out) .dnum{color:var(--sun)}
+.lgcal-day.today{box-shadow:inset 0 0 0 1.5px var(--key)}
+.lgcal-day.today .dnum{font-weight:800}
+.lgcal-amts{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;max-width:100%;min-width:0}
+.lgcal-amts:empty{display:none}
+.lgcal-amt{display:block;max-width:100%;font-size:var(--lgcal-amt-fs,8.5px);font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lgcal-amt.plus{color:var(--plus)}
+.lgcal-amt.minus{color:var(--minus)}
+
+/* 가계부 날짜 상세 팝업 (다른 시트보다 아래 층: 수정 시트·삭제 확인창이 그 위에 뜬다) */
+#lgDayOverlay{z-index:45}
+.lgday-sheet{padding-bottom:14px}
+.lgday-title{max-width:100%;padding:0 46px;font-size:18.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgday-sum{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 8px;border-radius:14px;background:var(--fill);margin:2px 0 10px}
+.lgday-sum-cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.lgday-sum-cap{font-size:12.5px;font-weight:700;color:var(--quiet);line-height:1.3;white-space:nowrap}
+.lgday-sum-num{display:block;width:100%;min-width:0;text-align:center;font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lgday-sum-num.plus{color:var(--plus)}
+.lgday-sum-num.minus{color:var(--minus)}
+.lgday-sum-num.zero{color:var(--text)}
+.lgday-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:2px 4px;display:flex;flex-direction:column;gap:8px}
+.lgday-list > *{flex:0 0 auto}
+.lgday-empty{text-align:center;color:var(--quiet);font-size:15.5px;line-height:1.5;padding:28px 0 24px}
+.lgday-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lgday-actions .btn{font-weight:700}
+
 /* 고정지출 관리 시트 */
 .rb-manage-sum{font-size:15px;font-weight:700;color:var(--quiet);text-align:center;letter-spacing:-.01em;line-height:1.4;margin:0 0 12px;word-break:keep-all;overflow-wrap:anywhere}
 .rb-manage-add{margin-bottom:10px;font-weight:700}
@@ -971,6 +1021,13 @@ body.gated .app{display:none}
         </div>
       </div>
 
+      <div class="card lgcal-card" id="lgcalCard" aria-label="월별 달력" hidden>
+        <div class="lgcal-week" aria-hidden="true">
+          <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+        </div>
+        <div class="lgcal-days" id="lgcalDays" role="group" aria-label="월별 달력"></div>
+      </div>
+
       <div class="card sum-card" id="sumCard" aria-label="이 달 합계">
         <div class="sum-row">
           <span class="sum-cap">총 수입</span>
@@ -1174,6 +1231,28 @@ body.gated .app{display:none}
     </form>
     <div class="cat-manage-list" id="catManageList" role="group" aria-label="카테고리 목록"></div>
     <button type="button" class="btn block cat-done-btn" id="catDoneBtn">닫기</button>
+  </div>
+</div>
+
+<!-- 가계부 날짜 상세 팝업 -->
+<div class="overlay" id="lgDayOverlay" hidden>
+  <div class="sheet lgday-sheet" role="dialog" aria-modal="true" aria-labelledby="lgDayTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title lgday-title" id="lgDayTitle"></h2>
+      <button type="button" class="iconbtn sheet-close" id="lgDayClose" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="lgday-sum" id="lgDaySum" aria-label="그날의 합계">
+      <div class="lgday-sum-cell"><span class="lgday-sum-cap">총 수입</span><span class="lgday-sum-num plus" id="lgDayPlus">+0원</span></div>
+      <div class="lgday-sum-cell"><span class="lgday-sum-cap">총 지출</span><span class="lgday-sum-num minus" id="lgDayMinus">-0원</span></div>
+      <div class="lgday-sum-cell"><span class="lgday-sum-cap">합계</span><span class="lgday-sum-num zero" id="lgDayNet">0원</span></div>
+    </div>
+    <div class="lgday-list" id="lgDayList" role="group" aria-label="그날의 가계부 내역"></div>
+    <div class="lgday-actions">
+      <button type="button" class="btn primary block" id="lgDayAddBtn">+ 이 날짜에 내역 추가</button>
+      <button type="button" class="btn block" id="lgDayDone">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -1465,6 +1544,7 @@ body.gated .app{display:none}
     rangeDraftEnd: '',
     ledgerFilter: null,
     ledgerOpen: false,
+    dayPopupDate: '',
     ledgerEditId: null,
     ledgerEntryId: '',
     ledgerType: 'minus',
@@ -2083,6 +2163,18 @@ body.gated .app{display:none}
     lgArrow: $('lgArrow'),
     lgAllBtn: $('lgAllBtn'),
     lgList: $('lgList'),
+    lgcalCard: $('lgcalCard'),
+    lgcalDays: $('lgcalDays'),
+    lgDayOverlay: $('lgDayOverlay'),
+    lgDayTitle: $('lgDayTitle'),
+    lgDayClose: $('lgDayClose'),
+    lgDaySum: $('lgDaySum'),
+    lgDayPlus: $('lgDayPlus'),
+    lgDayMinus: $('lgDayMinus'),
+    lgDayNet: $('lgDayNet'),
+    lgDayList: $('lgDayList'),
+    lgDayAddBtn: $('lgDayAddBtn'),
+    lgDayDone: $('lgDayDone'),
     ledgerOverlay: $('ledgerOverlay'),
     ledgerTitle: $('ledgerTitle'),
     ledgerClose: $('ledgerClose'),
@@ -2448,6 +2540,8 @@ body.gated .app{display:none}
     els.lgYearHead.hidden = mode !== 'year';
     els.lgRangeHead.hidden = mode !== 'range';
     els.lgYearMonthsCard.hidden = mode !== 'year';
+    els.lgcalCard.hidden = mode !== 'month';
+    if (mode !== 'month' && state.dayPopupDate) closeLedgerDayPopup();
     els.lgDetailCard.hidden = false;
     els.sumMinusRow.classList.toggle('emph', mode === 'range');
     renderRecurringCard();
@@ -2953,6 +3047,7 @@ body.gated .app{display:none}
     var y = state.ledgerYear, m = state.ledgerMonth;
     els.lgMonthTitle.textContent = y + '년 ' + (m + 1) + '월';
     var model = buildLedgerModel(y, m);
+    renderLedgerCalendar(y, m, model);
 
     setSumNum(els.sumPlus, '+' + fmtNum(model.plus) + '원', 'plus', false);
     setSumNum(els.sumMinus, '-' + fmtNum(model.minus) + '원', 'minus', false);
@@ -2971,6 +3066,142 @@ body.gated .app{display:none}
     renderLedgerDetail(model, '이 달의 가계부 내역이 없어요.');
     updateFilterStats(model);
     updateTopPrint(model);
+    if (state.dayPopupDate && !els.lgDayOverlay.hidden) renderLedgerDayPopup();
+  }
+
+  /* ---------- 가계부 월별 달력 (시안 1: 전체 금액 그대로) ---------- */
+  function ledgerDayTotalsMap(list){
+    var map = {};
+    list.forEach(function(e){
+      var t = map[e.date] || (map[e.date] = { plus: 0, minus: 0 });
+      if (e.type === 'plus') t.plus += e.amount; else t.minus += e.amount;
+    });
+    return map;
+  }
+
+  function fitLedgerCalendarAmounts(){
+    var card = els.lgcalCard;
+    if (!card || card.hidden) return 0;
+    var fs = 8.5;
+    card.style.setProperty('--lgcal-amt-fs', fs + 'px');
+    function over(){
+      var amts = card.querySelectorAll('.lgcal-amt');
+      for (var i = 0; i < amts.length; i++) {
+        if (amts[i].scrollWidth > amts[i].clientWidth + 0.5) return true;
+      }
+      return false;
+    }
+    /* 기본 8.5px, 천만 원 이상 초장문처럼 칸을 넘칠 때만 0.25px씩 자동 축소 */
+    while (over() && fs > 6.25) {
+      fs = Math.round((fs - 0.25) * 100) / 100;
+      card.style.setProperty('--lgcal-amt-fs', fs + 'px');
+    }
+    return fs;
+  }
+
+  function renderLedgerCalendar(y, m, model){
+    var first = new Date(y, m, 1);
+    var firstDow = first.getDay();
+    var dim = daysInMonth(y, m);
+    var total = Math.ceil((firstDow + dim) / 7) * 7;
+    var totals = ledgerDayTotalsMap(model.list);
+    var html = '';
+    for (var i = 0; i < total; i++) {
+      var d = new Date(y, m, 1 - firstDow + i);
+      var iso = isoOf(d);
+      var dow = d.getDay();
+      var inMonth = d.getMonth() === m;
+      var hol = holidayOf(iso);
+      var cls = 'lgcal-day';
+      if (!inMonth) cls += ' out';
+      if (dow === 0) cls += ' sun';
+      if (dow === 6) cls += ' sat';
+      if (hol) cls += ' holiday';
+      if (iso === state.today) cls += ' today';
+      var t = inMonth ? totals[iso] : null;
+      var lines = '';
+      var label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[dow];
+      if (hol) label += ' ' + hol.name;
+      if (iso === state.today) label += ' 오늘';
+      if (t && t.plus > 0) {
+        lines += '<span class="lgcal-amt plus">+' + fmtNum(t.plus) + '</span>';
+        label += ', 수입 ' + fmtNum(t.plus) + '원';
+      }
+      if (t && t.minus > 0) {
+        lines += '<span class="lgcal-amt minus">-' + fmtNum(t.minus) + '</span>';
+        label += ', 지출 ' + fmtNum(t.minus) + '원';
+      }
+      html += '<button type="button" class="' + cls + '" data-date="' + iso + '" aria-label="' + escHtml(label) + '">' +
+        '<span class="dnum">' + d.getDate() + '</span>' +
+        '<span class="lgcal-amts">' + lines + '</span>' +
+        '</button>';
+    }
+    els.lgcalDays.innerHTML = html;
+    els.lgcalDays.setAttribute('aria-label', y + '년 ' + (m + 1) + '월 월별 달력');
+    els.lgcalCard.setAttribute('aria-label', y + '년 ' + (m + 1) + '월 월별 달력');
+    fitLedgerCalendarAmounts();
+  }
+
+  /* ---------- 가계부 날짜 클릭 팝업 ---------- */
+  function fmtLedgerDayPopupTitle(iso){
+    var d = parseISO(iso);
+    if (!d) return '';
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEKDAYS_SHORT[d.getDay()] + ')';
+  }
+
+  function fitDaySumNum(el){
+    el.style.fontSize = '';
+    var fs = parseFloat(getComputedStyle(el).fontSize) || 18;
+    var min = 10;
+    while (el.scrollWidth > el.clientWidth + 0.5 && fs > min) {
+      fs = Math.round((fs - 0.5) * 10) / 10;
+      el.style.fontSize = fs + 'px';
+    }
+  }
+
+  function setDaySumNum(el, text, tone){
+    el.textContent = text;
+    el.className = 'lgday-sum-num' + (tone ? ' ' + tone : '');
+    fitDaySumNum(el);
+  }
+
+  function renderLedgerDayPopup(){
+    var iso = state.dayPopupDate;
+    if (!iso) return;
+    els.lgDayTitle.textContent = fmtLedgerDayPopupTitle(iso);
+    var list = allLedger.filter(function(e){ return e.date === iso; });
+    list.sort(cmpLedgerDesc);
+    var plus = 0, minus = 0;
+    list.forEach(function(e){ if (e.type === 'plus') plus += e.amount; else minus += e.amount; });
+    var net = plus - minus;
+    els.lgDaySum.setAttribute('aria-label', fmtLedgerDayPopupTitle(iso) + ' 합계');
+    setDaySumNum(els.lgDayPlus, '+' + fmtNum(plus) + '원', 'plus');
+    setDaySumNum(els.lgDayMinus, '-' + fmtNum(minus) + '원', 'minus');
+    setDaySumNum(els.lgDayNet, netText(net), netClass(net));
+    els.lgDayList.innerHTML = '';
+    if (!list.length) {
+      var em = document.createElement('div');
+      em.className = 'lgday-empty';
+      em.textContent = '기록된 수입·지출이 없어요';
+      els.lgDayList.appendChild(em);
+      return;
+    }
+    list.forEach(function(e){ els.lgDayList.appendChild(ledgerEntryEl(e)); });
+  }
+
+  function openLedgerDayPopup(iso){
+    if (!isValidISO(iso)) return;
+    state.dayPopupDate = iso;
+    els.lgDayOverlay.hidden = false;
+    renderLedgerDayPopup();
+    syncOverlays();
+  }
+
+  function closeLedgerDayPopup(){
+    els.lgDayOverlay.hidden = true;
+    state.dayPopupDate = '';
+    els.lgDayList.innerHTML = '';
+    syncOverlays();
   }
 
   function renderLedgerYear(){
@@ -3731,7 +3962,7 @@ body.gated .app{display:none}
 
   /* ---------- 오버레이 관리 ---------- */
   function syncOverlays(){
-    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.rbManageOverlay.hidden || !els.recurringOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden;
+    var any = !els.editorOverlay.hidden || !els.ledgerOverlay.hidden || !els.rbManageOverlay.hidden || !els.recurringOverlay.hidden || !els.catOverlay.hidden || !els.confirmOverlay.hidden || !els.previewOverlay.hidden || !els.lgDayOverlay.hidden;
     document.body.classList.toggle('modal-open', any);
     document.body.classList.toggle('print-mode', !els.previewOverlay.hidden);
   }
@@ -4964,6 +5195,24 @@ body.gated .app{display:none}
     renderLedger();
   });
   els.lgAddBtn.addEventListener('click', function(){ openLedgerSheet(null, { date: defaultLedgerDate() }); });
+  els.lgcalDays.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.lgcal-day') : null;
+    if (!btn) return;
+    var iso = btn.getAttribute('data-date');
+    if (iso) openLedgerDayPopup(iso);
+  });
+  els.lgDayClose.addEventListener('click', closeLedgerDayPopup);
+  els.lgDayDone.addEventListener('click', closeLedgerDayPopup);
+  els.lgDayOverlay.addEventListener('click', function(ev){
+    if (ev.target === els.lgDayOverlay) closeLedgerDayPopup();
+  });
+  els.lgDayAddBtn.addEventListener('click', function(){
+    var date = isValidISO(state.dayPopupDate) ? state.dayPopupDate : defaultLedgerDate();
+    openLedgerSheet(null, { date: date });
+  });
+  window.addEventListener('resize', function(){
+    if (!els.ledgerView.hidden && state.ledgerMode !== 'year' && state.ledgerMode !== 'range') fitLedgerCalendarAmounts();
+  });
   els.lgToggle.addEventListener('click', function(){
     state.ledgerOpen = !state.ledgerOpen;
     renderLedger();
@@ -5136,6 +5385,7 @@ body.gated .app{display:none}
     else if (!els.ledgerOverlay.hidden) closeLedgerSheet();
     else if (!els.catOverlay.hidden) closeCatSheet();
     else if (!els.editorOverlay.hidden) closeEditor();
+    else if (!els.lgDayOverlay.hidden) closeLedgerDayPopup();
   });
 
   window.addEventListener('storage', function(ev){
