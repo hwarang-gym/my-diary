@@ -718,6 +718,7 @@ textarea{display:block;min-height:150px;padding:12px 14px;font-size:19px;line-he
   body.print-mode .p-time{color:#555555 !important}
   body.print-mode .p-entry{break-inside:avoid}
   body.print-mode .p-date{break-after:avoid}
+  body.print-mode .p-sec-entries{break-before:page;page-break-before:always}
   body.print-mode .p-sum{background:#FFFFFF !important;border:1px solid #999999}
   body.print-mode .p-table th{color:#555555 !important;border-bottom-color:#777777 !important}
   body.print-mode .p-table td{border-bottom-color:#BBBBBB !important}
@@ -4936,7 +4937,7 @@ body.gated .app{display:none}
     container.appendChild(table);
 
     var sec2 = document.createElement('h2');
-    sec2.className = 'p-sec';
+    sec2.className = 'p-sec p-sec-entries';
     sec2.textContent = '날짜별 내역';
     container.appendChild(sec2);
 
@@ -5060,7 +5061,7 @@ body.gated .app{display:none}
       '.p-cat{flex:0 0 auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#F3F4F6;font-size:12px;font-weight:700;white-space:nowrap}\n' +
       '.p-text{flex:1;white-space:pre-wrap;font-size:15px}\n' +
       '.p-amt{flex:0 0 auto;font-size:14.5px;font-weight:800;white-space:nowrap}\n' +
-      '@media print{body{background:#fff}.paper{margin:0;max-width:none;padding:0;border-radius:0;font-size:12pt}.paper-title{font-size:20pt}.paper-sub,.p-table th{color:#555}.p-sum{background:#fff;border:1px solid #999}.p-table tr.zero td{color:#555}}\n' +
+      '@media print{body{background:#fff}.paper{margin:0;max-width:none;padding:0;border-radius:0;font-size:12pt}.paper-title{font-size:20pt}.paper-sub,.p-table th{color:#555}.p-sum{background:#fff;border:1px solid #999}.p-table tr.zero td{color:#555}.p-sec-entries{break-before:page;page-break-before:always}}\n' +
       '</style>\n</head>\n<body>\n<article class="paper">\n<h1 class="paper-title">가계부</h1>\n' +
       '<p class="paper-sub">' + escHtml(sub) + '</p>\n' +
       '<div class="p-sum">' +
@@ -5071,7 +5072,7 @@ body.gated .app{display:none}
       '<h2 class="p-sec">카테고리별 정산 (단위: 원)</h2>\n' +
       '<table class="p-table"><thead><tr><th>카테고리</th><th>수입</th><th>지출</th><th>정산</th></tr></thead>\n' +
       '<tbody>' + rows + '</tbody></table>\n' +
-      '<h2 class="p-sec">날짜별 내역</h2>\n' + gh + '\n</article>\n</body>\n</html>\n';
+      '<h2 class="p-sec p-sec-entries">날짜별 내역</h2>\n' + gh + '\n</article>\n</body>\n</html>\n';
   }
 
   /* ---------- 연간 · 기간 정산 (인쇄 미리보기 / TXT / HTML) ---------- */
@@ -5101,7 +5102,7 @@ body.gated .app{display:none}
     '.p-cat{flex:0 0 auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#F3F4F6;font-size:12px;font-weight:700;white-space:nowrap}',
     '.p-text{flex:1;white-space:pre-wrap;font-size:15px}',
     '.p-amt{flex:0 0 auto;font-size:14.5px;font-weight:800;white-space:nowrap}',
-    '@media print{body{background:#fff}.paper{margin:0;max-width:none;padding:0;border-radius:0;font-size:12pt}.paper-title{font-size:20pt}.paper-sub,.p-table th{color:#555}.p-sum{background:#fff;border:1px solid #999}.p-table tr.zero td{color:#555}}'
+    '@media print{body{background:#fff}.paper{margin:0;max-width:none;padding:0;border-radius:0;font-size:12pt}.paper-title{font-size:20pt}.paper-sub,.p-table th{color:#555}.p-sum{background:#fff;border:1px solid #999}.p-table tr.zero td{color:#555}.p-sec-entries{break-before:page;page-break-before:always}}'
   ].join('\n');
 
   function yearLedgerSubtitle(model){
@@ -5223,7 +5224,7 @@ body.gated .app{display:none}
   function appendYearFilteredPaper(container, model){
     if (!model.filter) return;
     var sec = document.createElement('h2');
-    sec.className = 'p-sec';
+    sec.className = 'p-sec p-sec-entries';
     sec.textContent = model.filter + ' 날짜별 내역';
     container.appendChild(sec);
     var groups = new Map();
@@ -5335,7 +5336,7 @@ body.gated .app{display:none}
 
   function yearFilteredHtml(model){
     if (!model.filter) return '';
-    var h = '<h2 class="p-sec">' + escHtml(model.filter) + ' 날짜별 내역</h2>\n';
+    var h = '<h2 class="p-sec p-sec-entries">' + escHtml(model.filter) + ' 날짜별 내역</h2>\n';
     var groups = new Map();
     model.list.forEach(function(e){
       if (!groups.has(e.date)) groups.set(e.date, []);
