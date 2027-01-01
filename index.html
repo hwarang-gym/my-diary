@@ -2308,6 +2308,8 @@ body.gated .app{display:none}
         var memoText = numberPrefix(nextNumberForDate(dueIso)) + rule.name + ' ' + amountText(rule.type, rule.amount);
         var entry = { id: autoId, date: dueIso, time: '', text: memoText, createdAt: stamp, updatedAt: stamp };
         storeSet(memoKey, JSON.stringify(entry));
+        loadEntries();
+        renumberDateEntries(dueIso);   /* 시간순 자리와 번호를 맞춘다 */
       }
     } catch (err) {}
     return made;
@@ -2516,8 +2518,17 @@ body.gated .app{display:none}
     return { start: model.start, end: model.end, filter: null, list: model.list, cats: model.cats,
       plus: model.plus, minus: model.minus, net: model.net, totalCount: model.list.length };
   }
-  /* 같은 날짜 안에서는 메모 첫 번호 오름차순, 번호가 같거나 없으면 기존 시간순 */
+  /* 같은 날짜 안에서는 시간(HH:MM)이 있는 메모를 시간 오름차순으로 먼저 두고,
+     시간이 없는 메모는 그 뒤에 둔다. 시간이 같거나 둘 다 없으면
+     첫 번호 오름차순 → 만든 시각 → id 순(항상 같은 순서가 나오도록) */
+  function hasClockTime(t){ return /^\d{2}:\d{2}$/.test(String(t || '')); }
   function cmpDisplay(a, b){
+    var ta = hasClockTime(a.time) ? a.time : '', tb = hasClockTime(b.time) ? b.time : '';
+    if (ta !== tb) {
+      if (!ta) return 1;
+      if (!tb) return -1;
+      return ta < tb ? -1 : 1;
+    }
     var na = firstNumberInText(a.text), nb = firstNumberInText(b.text);
     if (na !== null && nb !== null) {
       if (na !== nb) return na - nb;
@@ -2535,6 +2546,63 @@ body.gated .app{display:none}
   function byDateDesc(a, b){
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return cmpDisplay(a, b);
+  }
+
+  /* 메모의 첫 내용 줄 앞 번호만 n. 으로 바꾼다. 번호가 없으면 첫 내용 줄 앞에 붙인다.
+     뒷줄들은 그대로 둔다. */
+  function renumberEntryText(text, n){
+    var lines = String(text || '').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      var m = /^(\s*)\d+\.\s*/.exec(lines[i]);
+      if (m) lines[i] = m[1] + numberPrefix(n) + lines[i].slice(m[0].length);
+      else lines[i] = numberPrefix(n) + lines[i];
+      break;
+    }
+    return lines.join('\n');
+  }
+
+  /* 한 날짜의 메모를 화면에 보이는 순서(시간 오름차순, 시간 없는 메모는 뒤)대로
+     cmpDisplay 로 줄 세워 1., 2., 3. … 번호를 다시 매긴다.
+     본문이 이미 같으면 저장하지 않고, 번호가 바뀐 메모만 storeSet 으로 저장한다. */
+  function renumberDateEntries(dateIso){
+    if (!isValidISO(dateIso)) return 0;
+    var list = [];
+    for (var i = 0; i < allEntries.length; i++) {
+      if (allEntries[i].date === dateIso) list.push(allEntries[i]);
+    }
+    if (!list.length) return 0;
+    list.sort(cmpDisplay);
+    var changed = 0;
+    var stamp = '';
+    for (var j = 0; j < list.length; j++) {
+      var e = list[j];
+      var text = String(e.text || '');
+      var newText = renumberEntryText(text, j + 1);
+      if (newText === text) continue;
+      if (!stamp) stamp = new Date().toISOString();
+      e.text = newText;
+      e.updatedAt = stamp;
+      storeSet(PREFIX + e.id, JSON.stringify({
+        id: e.id, date: e.date, time: e.time || '', text: e.text,
+        createdAt: e.createdAt || '', updatedAt: e.updatedAt
+      }));
+      changed++;
+    }
+    return changed;
+  }
+
+  /* 모든 날짜를 한 번 훑어 순서가 어긋난 메모의 번호를 고친다(바뀐 것만 저장). */
+  function renumberAllDates(){
+    var seen = {}, dates = [];
+    for (var i = 0; i < allEntries.length; i++) {
+      var d = allEntries[i].date;
+      if (!seen[d]) { seen[d] = true; dates.push(d); }
+    }
+    dates.sort();
+    var total = 0;
+    for (var j = 0; j < dates.length; j++) total += renumberDateEntries(dates[j]);
+    return total;
   }
   /* 자동이체가 만든 메모인지: id와 저장 키가 모두 'auto_'로 시작한다(loadEntries가 id를 키에서 채우든 개체에서 읽든 같은 값) */
   function isAutoEntryId(id){ return typeof id === 'string' && id.indexOf('auto_') === 0; }
@@ -4572,10 +4640,12 @@ body.gated .app{display:none}
     var entryId = state.editId;
     var savedId = '';
     var finalText = text;
+    var oldDate = '';
     try {
       if (wasEdit) {
         var old = findEntry(entryId);
         if (!old) return null;
+        oldDate = old.date;
         var upd = {
           id: old.id,
           date: date,
@@ -4614,6 +4684,12 @@ body.gated .app{display:none}
     state.month = d.getMonth();
 
     loadEntries();
+    /* 화면 순서(시간 오름차순, 시간 없는 메모는 뒤)대로 번호를 다시 매긴다.
+       날짜를 옮겼으면 옮기기 전 날짜도 다시 매긴다. */
+    renumberDateEntries(date);
+    if (wasEdit && oldDate && oldDate !== date) renumberDateEntries(oldDate);
+    var saved = findEntry(savedId);
+    if (saved) finalText = saved.text;
     return { id: savedId, date: date, text: finalText, wasEdit: wasEdit };
   }
 
@@ -4685,6 +4761,7 @@ body.gated .app{display:none}
     if (!state.delId) return;
     var id = state.delId;
     var kind = state.delKind;
+    var delDate = '';
     if (kind === 'recurring') {
       closeConfirm();
       if (deleteRecurringRule(id)) {
@@ -4700,6 +4777,10 @@ body.gated .app{display:none}
     }
     try {
       /* 자동이체로 자동 생성된 가계부 내역·달력 메모를 직접 지웠으면 다시 살아나지 않게 표시해 둔다 */
+      if (kind === 'diary') {
+        var delEntry = findEntry(id);
+        if (delEntry) delDate = delEntry.date;
+      }
       if (id.indexOf('auto_') === 0) {
         markAutoSkipped((kind === 'ledger' ? LPREFIX : PREFIX) + id);
       }
@@ -4710,7 +4791,11 @@ body.gated .app{display:none}
       return;
     }
     closeConfirm();
-    if (kind === 'ledger') loadLedger(); else loadEntries();
+    if (kind === 'ledger') loadLedger();
+    else {
+      loadEntries();
+      if (delDate) renumberDateEntries(delDate);   /* 지운 자리를 메워 번호를 다시 매긴다 */
+    }
     render();
     toast('삭제했어요');
   }
@@ -5869,6 +5954,7 @@ body.gated .app{display:none}
       loadEntries();
       loadLedger();
       runRecurring();
+      renumberAllDates();
       render();
       if (!els.catOverlay.hidden) renderCatManageList();
       if (!els.ledgerOverlay.hidden) renderCatGrid();
@@ -5989,6 +6075,7 @@ body.gated .app{display:none}
     loadEntries();
     loadLedger();
     runRecurring();
+    renumberAllDates();
     render();
     flushRecurringToast();
     if (!els.catOverlay.hidden) renderCatManageList();
@@ -6015,6 +6102,9 @@ body.gated .app{display:none}
   loadEntries();
   loadLedger();
   runRecurring();
+  /* 로그인 화면이 걷힌 상태(그냥 사용하기 등)에서만 바로 번호를 정리한다.
+     구글 로그인 중이면 첫 동기화 뒤 reloadFromStorage 에서 정리된다. */
+  if (!document.body.classList.contains('gated')) renumberAllDates();
   els.startDate.value = state.start;
   els.endDate.value = state.end;
   render();
